@@ -11,6 +11,14 @@
     "cli"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/shiftfndev-stack/shipeasy#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shiftfndev-stack/shipeasy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shiftfndev-stack/shipeasy/issues"
+  },
   "type": "module",
   "bin": {
     "shipeasy": "dist/bin.js"
