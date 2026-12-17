@@ -68,5 +68,21 @@ export const commit = (exec: Executor, message: string): Promise<string> =>
 export const tag = (exec: Executor, name: string, annotation: string): Promise<string> =>
   exec.write('git', ['tag', '-a', name, '-m', annotation]);
 
-export const push = (exec: Executor): Promise<string> =>
-  exec.write('git', ['push', '--follow-tags']);
+async function hasUpstream(exec: Executor): Promise<boolean> {
+  try {
+    await git(exec, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Pushes the branch and its tags; sets the upstream on the first push (prefers "origin"). */
+export async function push(exec: Executor): Promise<string> {
+  if (await hasUpstream(exec)) return exec.write('git', ['push', '--follow-tags']);
+  const remotes = (await git(exec, 'remote')).split(/\s+/).filter(Boolean);
+  const remote = remotes.includes('origin') ? 'origin' : remotes[0];
+  if (!remote) return '';
+  const branch = await currentBranch(exec);
+  return exec.write('git', ['push', '--follow-tags', '--set-upstream', remote, branch]);
+}

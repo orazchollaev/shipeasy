@@ -110,6 +110,25 @@ describe('release (real git repo)', () => {
     assert.equal(npmCalls[0]?.[0], 'pnpm');
   });
 
+  it('pushes commit and tag, setting the upstream on the first push', async () => {
+    const remoteDir = await mkdtemp(join(tmpdir(), 'shipeasy-remote-'));
+    try {
+      execFileSync('git', ['init', '-q', '--bare', '-b', 'main'], { cwd: remoteDir });
+      git('remote', 'add', 'origin', remoteDir);
+      const result = await release({ cwd: dir, logger, config: { npm: { publish: false } } });
+      assert.equal(result.pushed, true);
+      const remote = (...a: string[]) => execFileSync('git', a, { cwd: remoteDir, encoding: 'utf8' }).trim();
+      assert.equal(remote('tag', '--list', 'v1.1.0'), 'v1.1.0');
+      assert.equal(remote('log', '-1', '--format=%s', 'main'), 'chore(release): v1.1.0');
+      // second release: upstream already set
+      commit('fix: again');
+      assert.equal((await release({ cwd: dir, logger, config: { npm: { publish: false } } })).pushed, true);
+      assert.equal(remote('tag', '--list', 'v1.1.1'), 'v1.1.1');
+    } finally {
+      await rm(remoteDir, { recursive: true, force: true });
+    }
+  });
+
   it('dry-run changes nothing', async () => {
     const before = git('rev-parse', 'HEAD');
     const { executor, npmCalls } = recordingExecutor(true);
