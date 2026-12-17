@@ -9,6 +9,7 @@ export {
 } from './config.ts';
 export { parseCommit, parseCommits, recommendBump, type Commit, type RawCommit } from './conventional.ts';
 export { insertSection, renderSection } from './changelog.ts';
+export { detectPackageManager, publishCommand, type PackageManager } from './pm.ts';
 export { resolveVersion, type ResolvedVersion } from './version.ts';
 export * as semver from './semver.ts';
 export { ShipeasyError } from './errors.ts';

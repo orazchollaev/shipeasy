@@ -21,9 +21,28 @@ export interface NpmConfig {
   access: 'public' | 'restricted' | false;
 }
 
+export interface ChangelogSection {
+  /** Conventional-commit type, e.g. "feat". */
+  type: string;
+  title: string;
+}
+
 export interface ChangelogConfig {
+  /** Write a new section to the changelog on every release. */
   enabled: boolean;
   file: string;
+  /** Top-level heading used when the file has to be created. */
+  header: string;
+  /** Heading of each release. Variables: version, date, tagName, previousVersion, previousTag. */
+  heading: string;
+  /** Which commit types are listed, in order. Types not listed are left out. */
+  sections: ChangelogSection[];
+  breakingTitle: string;
+  /** Title for non-conventional commits; `false` leaves them out. */
+  otherTitle: string | false;
+  showHash: boolean;
+  /** Link template for commit hashes, e.g. "https://github.com/me/repo/commit/${hash}". */
+  commitUrl: string | false;
 }
 
 export interface HooksConfig {
@@ -36,6 +55,8 @@ export interface HooksConfig {
 
 export interface ShipeasyConfig {
   preid: string;
+  /** Which tool publishes the package. `auto` detects pnpm or npm. */
+  packageManager: 'auto' | 'npm' | 'pnpm';
   git: GitConfig;
   npm: NpmConfig;
   changelog: ChangelogConfig;
@@ -54,6 +75,7 @@ export type ConfigInput = DeepPartial<ShipeasyConfig>;
 
 export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
   preid: 'beta',
+  packageManager: 'auto',
   git: {
     commit: true,
     tag: true,
@@ -65,7 +87,24 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     tagAnnotation: 'Release ${version}',
   },
   npm: { publish: true, tag: false, access: false },
-  changelog: { enabled: true, file: 'CHANGELOG.md' },
+  changelog: {
+    enabled: true,
+    file: 'CHANGELOG.md',
+    header: '# Changelog',
+    heading: '## ${version} (${date})',
+    sections: [
+      { type: 'feat', title: 'Features' },
+      { type: 'fix', title: 'Bug Fixes' },
+      { type: 'perf', title: 'Performance' },
+      { type: 'refactor', title: 'Refactoring' },
+      { type: 'docs', title: 'Documentation' },
+      { type: 'revert', title: 'Reverts' },
+    ],
+    breakingTitle: 'BREAKING CHANGES',
+    otherTitle: 'Other Changes',
+    showHash: true,
+    commitUrl: false,
+  },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -78,7 +117,9 @@ type Schema =
   | { readonly type: 'string' }
   | { readonly type: 'strings' }
   | { readonly type: 'stringOrFalse' }
+  | { readonly type: 'oneOf'; readonly values: readonly string[] }
   | { readonly type: 'oneOfOrFalse'; readonly values: readonly string[] }
+  | { readonly type: 'sections' }
   | { readonly type: 'object'; readonly fields: Readonly<Record<string, Schema>> };
 
 const bool: Schema = { type: 'boolean' };
@@ -89,6 +130,7 @@ const SCHEMA: Schema = {
   type: 'object',
   fields: {
     preid: str,
+    packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm'] },
     git: {
       type: 'object',
       fields: {
@@ -110,7 +152,20 @@ const SCHEMA: Schema = {
         access: { type: 'oneOfOrFalse', values: ['public', 'restricted'] },
       },
     },
-    changelog: { type: 'object', fields: { enabled: bool, file: str } },
+    changelog: {
+      type: 'object',
+      fields: {
+        enabled: bool,
+        file: str,
+        header: str,
+        heading: str,
+        sections: { type: 'sections' },
+        breakingTitle: str,
+        otherTitle: { type: 'stringOrFalse' },
+        showHash: bool,
+        commitUrl: { type: 'stringOrFalse' },
+      },
+    },
     hooks: {
       type: 'object',
       fields: { beforeBump: strings, afterBump: strings, afterRelease: strings },
@@ -137,6 +192,25 @@ function check(schema: Schema, value: unknown, path: string, source: string): vo
     case 'stringOrFalse':
       if (value !== false && (typeof value !== 'string' || value === '')) {
         fail('a non-empty string or false');
+      }
+      return;
+    case 'oneOf':
+      if (!(typeof value === 'string' && schema.values.includes(value))) {
+        fail(`one of ${schema.values.map((v) => `"${v}"`).join(', ')}`);
+      }
+      return;
+    case 'sections':
+      if (
+        !Array.isArray(value) ||
+        !value.every(
+          (v) =>
+            isPlainObject(v) &&
+            typeof v['type'] === 'string' &&
+            typeof v['title'] === 'string' &&
+            Object.keys(v).length === 2,
+        )
+      ) {
+        fail('an array of { "type": string, "title": string }');
       }
       return;
     case 'oneOfOrFalse':

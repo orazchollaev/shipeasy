@@ -8,6 +8,7 @@ import { ShipeasyError } from './errors.ts';
 import { createExecutor, type Executor } from './exec.ts';
 import * as git from './git.ts';
 import { createLogger, type Logger } from './logger.ts';
+import { detectPackageManager, publishCommand } from './pm.ts';
 import { parse } from './semver.ts';
 import { readPackage, setLockVersion, setVersion } from './pkg.ts';
 import { render } from './template.ts';
@@ -63,8 +64,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     options.config ?? {},
   );
 
+  const pm = detectPackageManager(cwd, config.packageManager, pkg.raw);
   if (pkg.private && config.npm.publish) {
-    logger.warn(`"${pkg.name}" is private; skipping npm publish.`);
+    logger.warn(`"${pkg.name}" is private; skipping publish.`);
     config.npm.publish = false;
   }
 
@@ -127,7 +129,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
-    config.npm.publish && `npm publish${distTag ? ` --tag ${distTag}` : ''}`,
+    config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
   ].filter((line): line is string => typeof line === 'string');
   logger.info('Release plan:');
   for (const line of plan) logger.info(`  • ${line}`);
@@ -158,10 +160,20 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   let changelog: string | undefined;
   if (config.changelog.enabled) {
-    changelog = renderSection(version, isoDate(now()), commits);
+    changelog = renderSection(
+      {
+        version,
+        date: isoDate(now()),
+        tagName,
+        previousVersion: pkg.version,
+        previousTag: latestTag ?? render(config.git.tagName, { version: pkg.version }),
+      },
+      commits,
+      config.changelog,
+    );
     const file = config.changelog.file;
     changedFiles.push(file);
-    await write(file, insertSection(await readIfExists(join(cwd, file)), changelog));
+    await write(file, insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header));
     if (dryRun) logger.info(`\n${changelog}\n`);
   }
 
@@ -186,10 +198,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     pushed = true;
   }
   if (config.npm.publish) {
-    const args = ['publish'];
-    if (distTag) args.push('--tag', distTag);
-    if (config.npm.access) args.push('--access', config.npm.access);
-    await exec.write('npm', args);
+    const { file, args } = publishCommand(pm, { tag: distTag || undefined, access: config.npm.access });
+    await exec.write(file, args);
     published = true;
   }
 

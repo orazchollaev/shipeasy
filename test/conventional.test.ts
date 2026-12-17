@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { insertSection, renderSection } from '../src/changelog.ts';
+import { DEFAULT_CONFIG, resolveConfig } from '../src/config.ts';
 import { parseCommit, parseCommits, recommendBump } from '../src/conventional.ts';
 
 const raw = (subject: string, body = '', hash = 'abcdef1234567') => ({ hash, subject, body });
@@ -49,8 +50,33 @@ describe('changelog', () => {
     raw('tweak stuff', '', 'fffffff6'),
   ]);
 
+  const ctx = { version: '1.0.0', date: '2026-01-02', tagName: 'v1.0.0', previousVersion: '0.9.0', previousTag: 'v0.9.0' };
+
+  it('is fully configurable', () => {
+    const cfg = resolveConfig({
+      changelog: {
+        heading: '## [${version}](https://x/compare/${previousTag}...${tagName}) - ${date}',
+        sections: [{ type: 'fix', title: 'Fixed' }, { type: 'chore', title: 'Maintenance' }],
+        breakingTitle: 'Breaking',
+        otherTitle: false,
+        commitUrl: 'https://x/commit/${hash}',
+      },
+    }).changelog;
+    const out = renderSection(ctx, commits, cfg);
+    assert.match(out, /^## \[1\.0\.0\]\(https:\/\/x\/compare\/v0\.9\.0\.\.\.v1\.0\.0\) - 2026-01-02/);
+    assert.match(out, /### Breaking/);
+    assert.match(out, /### Fixed\n\n- crash on start \(\[bbbbbbb\]\(https:\/\/x\/commit\/bbbbbbb2\)\)/);
+    assert.match(out, /### Maintenance\n\n- bump deps/);
+    assert.doesNotMatch(out, /Features|Other Changes|tweak stuff/);
+  });
+
+  it('can hide hashes', () => {
+    const out = renderSection(ctx, commits, { ...DEFAULT_CONFIG.changelog, showHash: false });
+    assert.match(out, /- crash on start\n/);
+  });
+
   it('renders grouped sections and hides housekeeping', () => {
-    const out = renderSection('1.0.0', '2026-01-02', commits);
+    const out = renderSection(ctx, commits, DEFAULT_CONFIG.changelog);
     assert.match(out, /^## 1\.0\.0 \(2026-01-02\)/);
     assert.match(out, /### BREAKING CHANGES\n\n- new config format \(ddddddd\)/);
     assert.match(out, /### Features\n\n- \*\*api:\*\* add thing \(aaaaaaa\)/);
@@ -61,6 +87,7 @@ describe('changelog', () => {
 
   it('creates a changelog when none exists', () => {
     assert.equal(insertSection(undefined, '## 1.0.0'), '# Changelog\n\n## 1.0.0\n');
+    assert.equal(insertSection(undefined, '## 1.0.0', '# Releases'), '# Releases\n\n## 1.0.0\n');
   });
 
   it('inserts new sections right below the heading', () => {

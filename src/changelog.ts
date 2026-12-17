@@ -1,41 +1,65 @@
+import type { ChangelogConfig } from './config.ts';
 import type { Commit } from './conventional.ts';
+import { render } from './template.ts';
 
-/** Only these types are listed; chore/test/ci/build/style stay out of the changelog. */
-const SECTIONS: readonly { readonly type: string; readonly title: string }[] = [
-  { type: 'feat', title: 'Features' },
-  { type: 'fix', title: 'Bug Fixes' },
-  { type: 'perf', title: 'Performance' },
-  { type: 'refactor', title: 'Refactoring' },
-  { type: 'docs', title: 'Documentation' },
-  { type: 'revert', title: 'Reverts' },
-];
+export interface SectionContext {
+  readonly version: string;
+  /** Already formatted date (YYYY-MM-DD). */
+  readonly date: string;
+  readonly tagName: string;
+  readonly previousVersion: string;
+  readonly previousTag: string;
+}
 
-const line = (c: Commit): string => {
+type RenderOptions = Pick<
+  ChangelogConfig,
+  'heading' | 'sections' | 'breakingTitle' | 'otherTitle' | 'commitUrl' | 'showHash'
+>;
+
+function describeCommit(c: Commit, options: RenderOptions): string {
   const scope = c.scope ? `**${c.scope}:** ` : '';
-  return `- ${scope}${c.description} (${c.hash.slice(0, 7)})`;
-};
+  let hash = '';
+  if (options.showHash) {
+    const short = c.hash.slice(0, 7);
+    hash = options.commitUrl
+      ? ` ([${short}](${render(options.commitUrl, { hash: c.hash, shortHash: short })}))`
+      : ` (${short})`;
+  }
+  return `- ${scope}${c.description}${hash}`;
+}
 
-export function renderSection(version: string, date: string, commits: readonly Commit[]): string {
-  const out: string[] = [`## ${version} (${date})`];
+/**
+ * Renders one release section. Only the configured `sections` types are listed
+ * (anything else, e.g. chore/test/ci, stays out); non-conventional commits go
+ * under `otherTitle` unless it is `false`.
+ */
+export function renderSection(
+  context: SectionContext,
+  commits: readonly Commit[],
+  options: RenderOptions,
+): string {
+  const out: string[] = [render(options.heading, { ...context })];
   const add = (title: string, items: readonly Commit[]): void => {
-    if (items.length > 0) out.push('', `### ${title}`, '', ...items.map(line));
+    if (items.length > 0) out.push('', `### ${title}`, '', ...items.map((c) => describeCommit(c, options)));
   };
 
-  add('BREAKING CHANGES', commits.filter((c) => c.breaking));
-  for (const { type, title } of SECTIONS) add(title, commits.filter((c) => c.type === type));
-  add(
-    'Other Changes',
-    commits.filter((c) => c.type === null && !c.description.startsWith('Merge ')),
-  );
+  add(options.breakingTitle, commits.filter((c) => c.breaking));
+  for (const { type, title } of options.sections) add(title, commits.filter((c) => c.type === type));
+  if (options.otherTitle !== false) {
+    add(
+      options.otherTitle,
+      commits.filter((c) => c.type === null && !c.description.startsWith('Merge ')),
+    );
+  }
   return out.join('\n');
 }
 
 /** Inserts a section below the top-level heading of an existing changelog (or creates one). */
-export function insertSection(existing: string | undefined, section: string): string {
-  const header = '# Changelog\n\n';
-  if (existing === undefined || existing.trim() === '') return `${header}${section}\n`;
+export function insertSection(existing: string | undefined, section: string, header = '# Changelog'): string {
+  const top = `${header}\n\n`;
+  if (existing === undefined || existing.trim() === '') return `${top}${section}\n`;
   const m = /^# [^\n]*\r?\n+/.exec(existing);
-  if (!m) return `${header}${section}\n\n${existing.trimStart()}`;
+  if (!m) return `${top}${section}\n\n${existing.trimStart()}`;
   const head = m[0].replace(/\s*$/, '\n\n');
   const rest = existing.slice(m[0].length).trimEnd();
   return rest ? `${head}${section}\n\n${rest}\n` : `${head}${section}\n`;

@@ -1,0 +1,129 @@
+# shipeasy
+
+npm ve pnpm paketleri için sıfır bağımlılıklı, tip güvenli release aracı — `release-it`'e küçük ve modüler bir alternatif.
+
+Tek komutla: sürümü artırır, **`CHANGELOG.md`'ye yeni bir bölüm yazar**, commit atar, tag'ler, push'lar ve yayınlar. Her şey ayarlanabilir; `--dry-run` ile önce ne olacağını görürsün.
+
+Tam İngilizce dokümantasyon: [README.md](./README.md)
+
+## Kurulum
+
+```sh
+npm  install --save-dev shipeasy
+pnpm add     --save-dev shipeasy
+```
+
+`package.json` içine: `{ "scripts": { "release": "shipeasy" } }`
+
+## Kullanım
+
+```sh
+pnpm release --dry-run   # önizleme: planı ve changelog'u gösterir, hiçbir şey değiştirmez
+pnpm release             # gerçek release (onay ister)
+pnpm release minor       # minor zorla
+pnpm release 2.0.0       # belirli sürüm
+pnpm release prerelease  # 1.0.0 -> 1.0.1-beta.0, "beta" dist-tag'iyle yayınlanır
+```
+
+Commit'lerini [Conventional Commits](https://www.conventionalcommits.org) formatında yazarsan (`feat: ...`, `fix: ...`, `feat!: ...`) sürümü ve changelog'u shipeasy kendisi çıkarır.
+
+## Release adımları
+
+1. **Kontroller:** git deposu mu, çalışma dizini temiz mi, doğru branch mi, tag boş mu.
+2. **Sürüm seçimi:** verdiğin artırım ya da son tag'den beri commit'ler (`auto`).
+3. **Plan + onay** (`--yes` / `--ci` ile onay atlanır).
+4. `hooks.beforeBump` (ör. testler)
+5. `package.json`, `package-lock.json` ve **CHANGELOG.md** yazılır.
+6. `hooks.afterBump` (ör. build)
+7. `git add` → `commit` → `tag` → `push --follow-tags`
+8. `npm publish` veya `pnpm publish`
+9. `hooks.afterRelease`
+
+## Sürüm kuralları (`auto`)
+
+- `feat!:` ya da `BREAKING CHANGE:` varsa → **major**
+- yoksa `feat` varsa → **minor**
+- yoksa başka commit varsa → **patch**
+- son tag'den beri commit yoksa → hata ("Nothing to release")
+- prerelease içindeysen (`1.0.0-beta.0`) → prerelease devam eder (`1.0.0-beta.1`)
+
+## Changelog
+
+**Her yeni sürümde `CHANGELOG.md`'nin en üstüne yeni bir bölüm eklenir**; dosya yoksa oluşturulur, eski bölümlere dokunulmaz. Değişiklik, sürüm commit'ine dahil edilir.
+
+Hepsi `changelog` altından ayarlanır:
+
+```jsonc
+{
+  "changelog": {
+    "enabled": true,                  // false = changelog'a hiç dokunma
+    "file": "CHANGELOG.md",
+    "header": "# Changelog",          // dosya ilk kez oluşturulurken
+    "heading": "## ${version} (${date})",   // ${version} ${date} ${tagName} ${previousVersion} ${previousTag}
+    "sections": [                     // sıra = dosyadaki sıra; listelenmeyen tipler gizlenir
+      { "type": "feat", "title": "Özellikler" },
+      { "type": "fix",  "title": "Hata Düzeltmeleri" }
+    ],
+    "breakingTitle": "BREAKING CHANGES",
+    "otherTitle": "Other Changes",    // false = conventional olmayan commit'leri alma
+    "showHash": true,
+    "commitUrl": "https://github.com/me/repo/commit/${hash}"   // hash'leri link yapar
+  }
+}
+```
+
+Tek seferlik kapatmak için: `shipeasy --no-changelog`.
+
+## pnpm / npm
+
+`packageManager` ayarı (`auto` varsayılan) sırayla şuna bakar: `package.json` içindeki `"packageManager": "pnpm@..."` alanı → `pnpm-lock.yaml` → yoksa npm. Elle zorlamak için config'e `"packageManager": "pnpm"` yaz.
+
+- npm: `npm publish`
+- pnpm: `pnpm publish --no-git-checks` (shipeasy kendi kontrollerini zaten yaptığı için pnpm'in git kontrolü kapatılır)
+
+## Hook'lar
+
+```json
+{
+  "hooks": {
+    "beforeBump": ["pnpm typecheck", "pnpm test"],
+    "afterBump": ["pnpm build"],
+    "afterRelease": []
+  }
+}
+```
+
+Sırayla shell'de çalışır, sıfırdan farklı çıkış kodu release'i durdurur. `--dry-run`'da çalıştırılmaz, sadece yazdırılır.
+
+## CLI bayrakları
+
+| Bayrak | Anlamı |
+| --- | --- |
+| `-d, --dry-run` | Hiçbir şey değiştirmeden planı göster |
+| `-y, --yes`, `--ci` | Onay sorma |
+| `--preid <id>` | Prerelease kimliği (varsayılan `beta`) |
+| `--tag <tag>` | npm dist-tag |
+| `-c, --config <dosya>` | Config dosyası |
+| `--no-git` / `--no-push` / `--no-npm` / `--no-changelog` | İlgili adımı atla |
+| `--verbose` | Çalışan her komutu yazdır |
+
+## Config
+
+`.shipeasy.json` dosyası ya da `package.json` içinde `"shipeasy"` anahtarı. Bilinmeyen ya da yanlış tipli seçenekler hata verir. Varsayılanların tam listesi için [İngilizce README](./README.md#configuration-reference).
+
+```json
+{
+  "packageManager": "pnpm",
+  "git": { "requireBranch": "main" },
+  "npm": { "access": "public" },
+  "hooks": { "beforeBump": ["pnpm test"], "afterBump": ["pnpm build"] }
+}
+```
+
+## Geliştirme
+
+Geliştirme için Node ≥ 22.18 gerekir (testler TypeScript'i doğrudan çalıştırır); yayınlanan paket Node ≥ 20'de çalışır.
+
+```sh
+pnpm install && pnpm test && pnpm typecheck && pnpm build
+```

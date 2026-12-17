@@ -23,8 +23,8 @@ function recordingExecutor(dryRun = false) {
   const executor: Executor = {
     ...real,
     write(file, args) {
-      if (file === 'npm') {
-        npmCalls.push([...args]);
+      if (file === 'npm' || file === 'pnpm') {
+        npmCalls.push([file, ...args]);
         return Promise.resolve('');
       }
       return real.write(file, args);
@@ -76,7 +76,38 @@ describe('release (real git repo)', () => {
     assert.equal(git('log', '-1', '--format=%s'), 'chore(release): v1.1.0');
     assert.equal(git('tag', '--list', 'v1.1.0'), 'v1.1.0');
     assert.equal(git('status', '--porcelain'), '');
-    assert.deepEqual(npmCalls, [['publish', '--access', 'public']]);
+    assert.deepEqual(npmCalls, [['npm', 'publish', '--access', 'public']]);
+  });
+
+  it('updates the changelog on every release, newest first, using the configured format', async () => {
+    const config = { git: { push: false }, npm: { publish: false }, changelog: { header: '# Releases', heading: '## v${version}', showHash: false } };
+    await release({ cwd: dir, logger, config });
+    commit('fix: second round');
+    await release({ cwd: dir, logger, config });
+    const text = await readFile(join(dir, 'CHANGELOG.md'), 'utf8');
+    assert.match(text, /^# Releases\n\n## v1\.1\.1\n\n### Bug Fixes\n\n- second round\n\n## v1\.1\.0/);
+    assert.equal((text.match(/^# Releases/gm) ?? []).length, 1);
+    assert.equal(git('tag', '--list', 'v1.1.1'), 'v1.1.1');
+  });
+
+  it('leaves the changelog alone when disabled', async () => {
+    await release({ cwd: dir, logger, config: { git: { push: false }, npm: { publish: false }, changelog: { enabled: false } } });
+    assert.equal(git('ls-files', 'CHANGELOG.md'), '');
+  });
+
+  it('publishes with pnpm when the project uses it', async () => {
+    await writeFile(join(dir, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    git('add', '.');
+    commit('chore: add pnpm');
+    const { executor, npmCalls } = recordingExecutor();
+    await release({ cwd: dir, logger, executor, config: { git: { push: false }, npm: { access: 'public' } } });
+    assert.deepEqual(npmCalls, [['pnpm', 'publish', '--no-git-checks', '--access', 'public']]);
+  });
+
+  it('honours packageManager from config over detection', async () => {
+    const { executor, npmCalls } = recordingExecutor();
+    await release({ cwd: dir, logger, executor, config: { packageManager: 'pnpm', git: { push: false } } });
+    assert.equal(npmCalls[0]?.[0], 'pnpm');
   });
 
   it('dry-run changes nothing', async () => {
@@ -88,7 +119,7 @@ describe('release (real git repo)', () => {
     assert.equal(JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version, '1.0.0');
     assert.equal(git('rev-parse', 'HEAD'), before);
     assert.equal(git('tag', '--list', 'v2.0.0'), '');
-    assert.deepEqual(npmCalls, [['publish']]); // recorded by the test double, never executed
+    assert.deepEqual(npmCalls, [['npm', 'publish']]); // recorded by the test double, never executed
     assert.ok(lines.some((l) => l.includes('[dry-run]')));
   });
 
@@ -134,7 +165,7 @@ describe('release (real git repo)', () => {
       },
     });
     assert.equal(result.version, '1.0.1-beta.0');
-    assert.deepEqual(npmCalls, [['publish', '--tag', 'beta']]);
+    assert.deepEqual(npmCalls, [['npm', 'publish', '--tag', 'beta']]);
     assert.equal(await readFile(marker, 'utf8'), 'v1.0.1-beta.0');
   });
 

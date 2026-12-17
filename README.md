@@ -1,80 +1,283 @@
 # shipeasy
 
-Zero-dependency, type-safe release automation for npm packages — a small, modular alternative to `release-it`.
+Zero-dependency, type-safe release automation for npm and pnpm packages — a small, modular alternative to `release-it`.
 
-One command bumps the version, writes the changelog, commits, tags, pushes and publishes.
+One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
+
+> Türkçe dokümantasyon: [README.tr.md](./README.tr.md)
+
+- [Install](#install)
+- [Quick start](#quick-start)
+- [How a release works](#how-a-release-works)
+- [Choosing the version](#choosing-the-version)
+- [Changelog](#changelog)
+- [pnpm and npm](#pnpm-and-npm)
+- [Hooks](#hooks)
+- [CLI reference](#cli-reference)
+- [Configuration reference](#configuration-reference)
+- [Programmatic API](#programmatic-api)
+- [Releasing from CI](#releasing-from-ci)
+- [Project layout](#project-layout)
+- [Development](#development)
+
+## Install
 
 ```sh
-npx shipeasy            # next version inferred from Conventional Commits
-npx shipeasy minor      # major | minor | patch | premajor | preminor | prepatch | prerelease
-npx shipeasy 2.0.0      # explicit version
-npx shipeasy --dry-run  # show the plan, change nothing
+npm  install --save-dev shipeasy
+pnpm add     --save-dev shipeasy
 ```
 
-## What it does
+Or run it without installing: `npx shipeasy` / `pnpm dlx shipeasy`. Requires Node ≥ 20.
 
-1. **Preflight** — git repo, clean working directory, optional required branch, tag not taken.
-2. **Version** — explicit version, release type, or `auto`: breaking → major, `feat` → minor, otherwise patch (from commits since the last tag).
-3. **Hooks** — `beforeBump` shell commands (tests, build…).
-4. **Files** — `package.json` (+ `package-lock.json`) version, `CHANGELOG.md` section; formatting is preserved.
-5. **Hooks** — `afterBump`.
-6. **Git** — commit, annotated tag, `git push --follow-tags` (skipped when there is no remote).
-7. **npm** — `npm publish` (prereleases go to a dist-tag named after the preid).
-8. **Hooks** — `afterRelease`.
+Add a script so the whole team uses the same entry point:
 
-Before anything changes it prints the plan and asks for confirmation (`--yes` / `--ci` to skip; dry runs never prompt).
+```json
+{ "scripts": { "release": "shipeasy" } }
+```
 
-## Options
+## Quick start
 
-| Flag | Meaning |
-| --- | --- |
-| `-d, --dry-run` | Print every step, change nothing |
-| `-y, --yes`, `--ci` | No confirmation prompt |
-| `--preid <id>` | Prerelease identifier (default `beta`) |
-| `--tag <tag>` | npm dist-tag |
-| `-c, --config <file>` | Config file |
-| `--no-git` / `--no-push` / `--no-npm` / `--no-changelog` | Skip a stage |
-| `--verbose` | Print every command |
+```sh
+pnpm release --dry-run   # 1. preview: prints the plan and the changelog, changes nothing
+pnpm release             # 2. real release (asks for confirmation)
+pnpm release minor       # force a minor bump
+pnpm release 2.0.0       # explicit version
+pnpm release prerelease  # 1.0.0 -> 1.0.1-beta.0, published under the "beta" dist-tag
+```
 
-## Configuration
+Write your commits as [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`, `fix(api): ...`, `feat!: ...`) and shipeasy works out the version and the changelog for you.
 
-`.shipeasy.json`, or a `"shipeasy"` key in `package.json`. Every option is optional; unknown keys are rejected.
+## How a release works
+
+shipeasy runs these steps in order and stops at the first failure:
+
+| # | Step | Details |
+| - | ---- | ------- |
+| 1 | **Preflight** | Is this a git repo? Is the working directory clean? Are you on `git.requireBranch`? Is the tag free? |
+| 2 | **Decide the version** | From the increment you passed, or from commits since the last tag (`auto`). |
+| 3 | **Plan + confirm** | Prints the plan and asks `Proceed? (y/N)`. Skipped with `--yes`/`--ci`. |
+| 4 | `hooks.beforeBump` | Your shell commands, e.g. tests. Nothing has been changed yet, so a failure is harmless. |
+| 5 | **Write files** | `package.json` version, `package-lock.json` versions (if present), and a new `CHANGELOG.md` section. |
+| 6 | `hooks.afterBump` | e.g. rebuild so artifacts carry the new version. |
+| 7 | **Git** | `git add` the changed files → `git commit` → annotated `git tag` → `git push --follow-tags`. |
+| 8 | **Publish** | `npm publish` or `pnpm publish`. |
+| 9 | `hooks.afterRelease` | e.g. notify, deploy docs. |
+
+A few details worth knowing:
+
+- Formatting is preserved: shipeasy edits only the version, keeping your indentation and line endings.
+- If there is no git remote, the push is skipped with a warning.
+- Private packages (`"private": true`) are never published.
+- A dry run reports preflight problems (dirty tree, wrong branch…) as warnings instead of aborting.
+
+## Choosing the version
+
+`shipeasy [increment]` accepts:
+
+| Increment | Result from `1.2.3` |
+| --------- | ------------------- |
+| `patch` | `1.2.4` |
+| `minor` | `1.3.0` |
+| `major` | `2.0.0` |
+| `prepatch` / `preminor` / `premajor` | `1.2.4-beta.0` / `1.3.0-beta.0` / `2.0.0-beta.0` |
+| `prerelease` | `1.2.4-beta.0`, then `1.2.4-beta.1`, … (identifier from `--preid` / `preid`) |
+| `1.4.0` or `v1.4.0` | exactly that version (must be greater than the current one) |
+| `auto` *(default)* | derived from the commits since the last tag |
+
+`auto` rules:
+
+- any commit with `!` (`feat!:`) or a `BREAKING CHANGE:` footer → **major**
+- else any `feat` → **minor**
+- else any other commit → **patch**
+- no commits since the last tag → error ("Nothing to release")
+- currently on a prerelease (`1.0.0-beta.0`) → continues the prerelease (`1.0.0-beta.1`)
+
+The "last tag" is the newest tag reachable from `HEAD` that matches `git.tagName` (default `v*`). A repository with no tags is treated as "everything is new".
+
+Prereleases are published under a dist-tag named after the identifier (`beta`), so `latest` is never moved by accident. Override with `--tag` or `npm.tag`.
+
+## Changelog
+
+**By default, every release adds a new section at the top of `CHANGELOG.md`**, created from the commits since the previous tag. The file is created if it does not exist; older sections are never touched. The changelog is committed together with the version bump.
+
+Example output:
+
+```md
+# Changelog
+
+## 1.1.0 (2026-03-04)
+
+### BREAKING CHANGES
+
+- **config:** rename `foo` to `bar` (a1b2c3d)
+
+### Features
+
+- **core:** add widgets (e4f5a6b)
+
+### Bug Fixes
+
+- handle nulls (c7d8e9f)
+
+## 1.0.0 (2026-01-02)
+...
+```
+
+What goes in: breaking changes, then each type listed in `changelog.sections`, then "Other Changes" for commits that are not conventional (merge commits are skipped). Types that are not listed (`chore`, `test`, `ci`, `build`, `style` by default) stay out.
+
+Everything is configurable under `changelog`:
 
 ```jsonc
 {
-  "preid": "beta",
-  "git": {
-    "commit": true,
-    "tag": true,
-    "push": true,
-    "requireCleanDir": true,
-    "requireBranch": false,            // e.g. "main"
-    "commitMessage": "chore(release): v${version}",
-    "tagName": "v${version}",
-    "tagAnnotation": "Release ${version}"
-  },
-  "npm": { "publish": true, "tag": false, "access": false },   // access: "public" | "restricted"
-  "changelog": { "enabled": true, "file": "CHANGELOG.md" },
-  "hooks": {
-    "beforeBump": ["npm test"],
-    "afterBump": ["npm run build"],
-    "afterRelease": []
+  "changelog": {
+    "enabled": true,                  // false = never touch the changelog
+    "file": "CHANGELOG.md",           // e.g. "docs/HISTORY.md"
+    "header": "# Changelog",          // used when the file is created
+    "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "sections": [                     // order = order in the file; unlisted types are hidden
+      { "type": "feat",     "title": "✨ Features" },
+      { "type": "fix",      "title": "🐛 Fixes" },
+      { "type": "perf",     "title": "Performance" },
+      { "type": "chore",    "title": "Maintenance" }
+    ],
+    "breakingTitle": "⚠ BREAKING CHANGES",
+    "otherTitle": false,              // false = leave non-conventional commits out
+    "showHash": true,
+    "commitUrl": "https://github.com/me/repo/commit/${hash}"   // makes hashes links
   }
 }
 ```
 
-Templates may use `${version}`, `${latestVersion}`, `${name}` (and `${tagName}` in hooks).
+Variables available in `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. In `commitUrl`: `${hash}`, `${shortHash}`.
 
-## API
+Or switch it off for one run: `shipeasy --no-changelog`.
 
-```ts
-import { release } from 'shipeasy';
+## pnpm and npm
 
-const result = await release({ increment: 'minor', dryRun: true });
-console.log(result.version);
+shipeasy detects which tool publishes your package (`packageManager` option, default `auto`):
+
+1. the `"packageManager"` field of `package.json` (`pnpm@9.1.0`),
+2. otherwise a `pnpm-lock.yaml` next to it,
+3. otherwise npm.
+
+Force it with `"packageManager": "pnpm"` in the config.
+
+| | npm | pnpm |
+| --- | --- | --- |
+| Publish command | `npm publish` | `pnpm publish --no-git-checks` |
+| Lockfile version bump | `package-lock.json` | none needed (pnpm's lockfile has no package version) |
+
+`--no-git-checks` is added because pnpm would otherwise refuse to publish when the branch is not in sync with the remote; shipeasy has already made its own preflight checks and pushed.
+
+The dist-tag (`--tag`) and `npm.access` (`public`/`restricted`, needed for the first publish of a scoped package) work with both. Hooks are plain shell commands, so use whichever you like: `"beforeBump": ["pnpm test"]`.
+
+## Hooks
+
+```jsonc
+{
+  "hooks": {
+    "beforeBump":   ["pnpm typecheck", "pnpm test"],  // before any file changes
+    "afterBump":    ["pnpm build"],                   // files written, nothing committed yet
+    "afterRelease": ["echo released ${version}"]      // after publish
+  }
+}
 ```
 
-## Layout
+- Commands run through the shell, in order, with your terminal attached. A non-zero exit stops the release.
+- Templates: `${version}`, `${latestVersion}`, `${name}`, `${tagName}`.
+- Hooks are not executed in a dry run — they are printed with a `[dry-run]` prefix.
+- Files created by a hook are not committed automatically; shipeasy only stages `package.json`, the lockfile it updated, and the changelog.
+
+## CLI reference
+
+```
+shipeasy [increment] [options]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `-d, --dry-run` | Print every step and the changelog section, change nothing |
+| `-y, --yes`, `--ci` | Don't ask for confirmation (required in non-interactive shells) |
+| `--preid <id>` | Prerelease identifier (default `beta`) |
+| `--tag <tag>` | npm dist-tag to publish under |
+| `-c, --config <file>` | Use this config file |
+| `--no-git` | Skip commit, tag and push |
+| `--no-push` | Skip push only |
+| `--no-npm` | Skip publishing |
+| `--no-changelog` | Don't update the changelog this time |
+| `--verbose` | Print every command that is run |
+| `-v, --version` / `-h, --help` | |
+
+Exit code is `0` on success, `1` on failure, `130` when you decline the confirmation.
+
+## Configuration reference
+
+Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. All options are optional and **unknown or wrongly typed options are rejected** with a message naming the option. CLI flags override the file.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `preid` | `"beta"` | Prerelease identifier |
+| `packageManager` | `"auto"` | `auto`, `npm` or `pnpm` |
+| `git.commit` | `true` | Commit the release |
+| `git.tag` | `true` | Create an annotated tag |
+| `git.push` | `true` | `git push --follow-tags` (skipped without a remote) |
+| `git.requireCleanDir` | `true` | Abort when the working tree is dirty |
+| `git.requireBranch` | `false` | Only release from this branch, e.g. `"main"` |
+| `git.commitMessage` | `"chore(release): v${version}"` | Commit message template |
+| `git.tagName` | `"v${version}"` | Tag name template (also used to find the last tag) |
+| `git.tagAnnotation` | `"Release ${version}"` | Tag message template |
+| `npm.publish` | `true` | Publish after pushing |
+| `npm.tag` | `false` | dist-tag; `false` = preid for prereleases, `latest` otherwise |
+| `npm.access` | `false` | `"public"`, `"restricted"` or `false` |
+| `changelog.*` | see [Changelog](#changelog) | |
+| `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell commands |
+
+Templates (`commitMessage`, `tagName`, `tagAnnotation`, hooks) may use `${version}`, `${latestVersion}`, `${name}`; unknown placeholders are left as written.
+
+Example for a pnpm monorepo-less project released from `main` with a GitHub-linked changelog:
+
+```json
+{
+  "packageManager": "pnpm",
+  "git": { "requireBranch": "main" },
+  "npm": { "access": "public" },
+  "changelog": { "commitUrl": "https://github.com/me/repo/commit/${hash}" },
+  "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
+}
+```
+
+## Programmatic API
+
+Everything the CLI does is available as a typed function:
+
+```ts
+import { release, resolveConfig, semver } from 'shipeasy';
+
+const result = await release({
+  increment: 'minor',          // or 'auto', '2.0.0', ...
+  dryRun: true,
+  config: { changelog: { file: 'HISTORY.md' } },
+});
+
+console.log(result.version, result.tagName, result.changelog);
+
+semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
+```
+
+`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, dryRun }` and throws a `ShipeasyError` for expected failures.
+
+## Releasing from CI
+
+```yaml
+- run: pnpm install --frozen-lockfile
+- run: pnpm shipeasy --ci          # no prompt
+  env:
+    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+```
+
+Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the commits since the last tag, and make sure the job is allowed to push to the branch.
+
+## Project layout
 
 | Module | Responsibility |
 | --- | --- |
@@ -82,23 +285,23 @@ console.log(result.version);
 | `conventional.ts` | commit parsing, bump recommendation |
 | `changelog.ts` | render and insert changelog sections |
 | `config.ts` | defaults, validation, layering, loading |
+| `pm.ts` | npm / pnpm detection and publish command |
 | `exec.ts` | process runner; writes are skipped in dry-run |
-| `git.ts`, `pkg.ts` | git operations, package.json edits |
+| `git.ts`, `pkg.ts` | git operations, package.json / lockfile edits |
 | `version.ts` | decides the next version |
 | `release.ts` | the pipeline |
 | `cli.ts`, `bin.ts` | argument parsing and entry point |
 
-## Releasing shipeasy with shipeasy
-
-```sh
-npm run release:dry   # build, then preview
-npm run release       # build, test, bump, tag, push, publish
-```
-
 ## Development
 
-Requires Node ≥ 22.18 for development (tests run TypeScript natively); the published package runs on Node ≥ 20.
+Development needs Node ≥ 22.18 (tests run TypeScript natively); the published package runs on Node ≥ 20.
 
 ```sh
-npm test && npm run typecheck && npm run build
+pnpm install     # or npm install
+pnpm test        # node:test, includes integration tests against real temporary git repos
+pnpm typecheck
+pnpm build
+pnpm release:dry # shipeasy releasing itself, as a preview
 ```
+
+MIT licensed.
