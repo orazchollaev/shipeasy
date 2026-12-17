@@ -4,12 +4,14 @@ import { parseArgs } from 'node:util';
 import type { ConfigInput } from './config.ts';
 import { ShipeasyError } from './errors.ts';
 import { createLogger, type Logger } from './logger.ts';
+import { init } from './init.ts';
 import { release } from './release.ts';
 
 const HELP = `shipeasy - release automation for npm packages
 
 Usage
   shipeasy [increment] [options]
+  shipeasy init [--force]     Create .shipeasy.json for this project
 
   increment   major | minor | patch | premajor | preminor | prepatch | prerelease
               | an explicit version (1.2.3) | auto (default: from conventional commits)
@@ -27,6 +29,7 @@ Options
       --github-release Create a GitHub release (--no-github-release to skip)
       --verbose        Print every command that is run
   -v, --version        Print the shipeasy version
+      --force          (init) overwrite an existing .shipeasy.json
   -h, --help           Show this help
 `;
 
@@ -76,6 +79,7 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         changelog: { type: 'boolean' },
         'github-release': { type: 'boolean' },
         verbose: { type: 'boolean' },
+        force: { type: 'boolean', short: 'f' },
       },
     });
 
@@ -91,6 +95,12 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
       throw new ShipeasyError(`Expected at most one increment, got: ${positionals.join(' ')}`);
     }
     if (values.verbose && !io.logger) logger = createLogger({ verbose: true });
+
+    if (positionals[0] === 'init') {
+      if (positionals.length > 1) throw new ShipeasyError('`init` takes no arguments.');
+      await init({ cwd: io.cwd ?? process.cwd(), logger, ...(values.force && { force: true }) });
+      return 0;
+    }
 
     const overrides: ConfigInput = {
       ...(values.preid !== undefined && { preid: values.preid }),
