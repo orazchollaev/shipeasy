@@ -24,6 +24,7 @@ Options
       --no-push        Skip git push
       --no-npm         Skip npm publish
       --no-changelog   Do not update the changelog
+      --github-release Create a GitHub release (--no-github-release to skip)
       --verbose        Print every command that is run
   -v, --version        Print the shipeasy version
   -h, --help           Show this help
@@ -73,6 +74,7 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         push: { type: 'boolean' },
         npm: { type: 'boolean' },
         changelog: { type: 'boolean' },
+        'github-release': { type: 'boolean' },
         verbose: { type: 'boolean' },
       },
     });
@@ -101,6 +103,7 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         ...(values.tag !== undefined && { tag: values.tag }),
       },
       ...(values.changelog === false && { changelog: { enabled: false } }),
+      ...(values['github-release'] !== undefined && { github: { release: values['github-release'] } }),
     };
     const dryRun = values['dry-run'] ?? false;
     const skipConfirm = dryRun || values.yes === true || values.ci === true;

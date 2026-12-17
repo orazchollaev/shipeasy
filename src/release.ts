@@ -7,6 +7,7 @@ import { parseCommits } from './conventional.ts';
 import { ShipeasyError } from './errors.ts';
 import { createExecutor, type Executor } from './exec.ts';
 import * as git from './git.ts';
+import { createGithubRelease, parseGithubRepo, type GithubRepo } from './github.ts';
 import { createLogger, type Logger } from './logger.ts';
 import { detectPackageManager, publishCommand } from './pm.ts';
 import { parse } from './semver.ts';
@@ -29,6 +30,10 @@ export interface ReleaseOptions {
   /** Asked once, before anything changes. Omit to proceed without asking. */
   confirm?: (question: string) => Promise<boolean>;
   now?: () => Date;
+  /** Environment used to find the GitHub token. Defaults to process.env. */
+  env?: Readonly<Record<string, string | undefined>>;
+  /** HTTP client for the GitHub API. Defaults to the global fetch. */
+  fetch?: typeof fetch;
 }
 
 export interface ReleaseResult {
@@ -41,8 +46,10 @@ export interface ReleaseResult {
   tagged: boolean;
   pushed: boolean;
   published: boolean;
-  /** The generated changelog section (when the changelog is enabled). */
+  /** The generated changelog section (when the changelog or GitHub release is enabled). */
   changelog: string | undefined;
+  /** URL of the GitHub release, when one was created. */
+  githubRelease: string | undefined;
 }
 
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
@@ -104,6 +111,24 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
   const doPush = config.git.push && remote && gitWrites;
 
+  // GitHub release: needs a github.com repo and a token, so check before changing anything.
+  let ghRepo: GithubRepo | undefined;
+  let ghToken: string | undefined;
+  if (config.github.release) {
+    const source = config.github.repo || (inRepo ? await git.remoteUrl(exec) : undefined);
+    ghRepo = (source && parseGithubRepo(source)) || undefined;
+    if (!ghRepo) {
+      problem('GitHub release: could not determine the GitHub repository (set github.repo or add a github.com remote).');
+    }
+    ghToken = await findGithubToken(options.env, config.github.tokenEnv, exec);
+    if (!ghToken) {
+      problem(`GitHub release: no token found. Set ${config.github.tokenEnv} (or GH_TOKEN, or run \`gh auth login\`).`);
+    }
+    if (!config.git.tag || !doPush) {
+      logger.warn('GitHub release needs the tag to be pushed; enable git.tag and git.push.');
+    }
+  }
+
   // --- decide the version -------------------------------------------------
   const commits = inRepo ? parseCommits(await git.commitsSince(exec, latestTag)) : [];
   const { version, reason } = resolveVersion({
@@ -129,6 +154,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
+    config.github.release && `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}`,
     config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
   ].filter((line): line is string => typeof line === 'string');
   logger.info('Release plan:');
@@ -159,7 +185,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
 
   let changelog: string | undefined;
-  if (config.changelog.enabled) {
+  if (config.changelog.enabled || config.github.release) {
     changelog = renderSection(
       {
         version,
@@ -171,9 +197,11 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       commits,
       config.changelog,
     );
-    const file = config.changelog.file;
-    changedFiles.push(file);
-    await write(file, insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header));
+    if (config.changelog.enabled) {
+      const file = config.changelog.file;
+      changedFiles.push(file);
+      await write(file, insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header));
+    }
     if (dryRun) logger.info(`\n${changelog}\n`);
   }
 
@@ -203,6 +231,26 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     published = true;
   }
 
+  let githubRelease: string | undefined;
+  if (config.github.release) {
+    const name = render(config.github.releaseName, vars);
+    if (dryRun || !ghRepo || !ghToken) {
+      logger.dry(`create GitHub release "${name}" for tag ${tagName}`);
+    } else {
+      githubRelease = await createGithubRelease({
+        ...ghRepo,
+        token: ghToken,
+        tagName,
+        name,
+        body: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
+        draft: config.github.draft,
+        prerelease: prereleaseId !== undefined,
+        ...(options.fetch && { fetch: options.fetch }),
+      });
+      logger.step(`GitHub release: ${githubRelease}`);
+    }
+  }
+
   await runHooks(config.hooks.afterRelease);
 
   logger.step(dryRun ? `Dry run complete: would release ${version}.` : `Released ${pkg.name}@${version}`);
@@ -217,5 +265,23 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     pushed,
     published,
     changelog,
+    githubRelease,
   };
+}
+
+/** Token from the environment; only when no explicit env is given, fall back to the `gh` CLI. */
+async function findGithubToken(
+  explicitEnv: Readonly<Record<string, string | undefined>> | undefined,
+  tokenEnv: string,
+  exec: Executor,
+): Promise<string | undefined> {
+  const env = explicitEnv ?? process.env;
+  const fromEnv = env[tokenEnv] || env['GH_TOKEN'];
+  if (fromEnv) return fromEnv;
+  if (explicitEnv) return undefined;
+  try {
+    return (await exec.read('gh', ['auth', 'token'])).trim() || undefined;
+  } catch {
+    return undefined; // gh not installed or not logged in
+  }
 }

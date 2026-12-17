@@ -11,6 +11,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [How a release works](#how-a-release-works)
 - [Choosing the version](#choosing-the-version)
 - [Changelog](#changelog)
+- [GitHub releases](#github-releases)
 - [pnpm and npm](#pnpm-and-npm)
 - [Hooks](#hooks)
 - [CLI reference](#cli-reference)
@@ -61,7 +62,8 @@ shipeasy runs these steps in order and stops at the first failure:
 | 6 | `hooks.afterBump` | e.g. rebuild so artifacts carry the new version. |
 | 7 | **Git** | `git add` the changed files → `git commit` → annotated `git tag` → `git push --follow-tags`. |
 | 8 | **Publish** | `npm publish` or `pnpm publish`. |
-| 9 | `hooks.afterRelease` | e.g. notify, deploy docs. |
+| 9 | **GitHub release** | Optional: creates a release for the tag, with the changelog section as notes. |
+| 10 | `hooks.afterRelease` | e.g. notify, deploy docs. |
 
 A few details worth knowing:
 
@@ -152,6 +154,38 @@ Variables available in `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagNa
 
 Or switch it off for one run: `shipeasy --no-changelog`.
 
+## GitHub releases
+
+Turn it on and every release also appears under your repository's **Releases** tab, with the changelog section of that version as the notes:
+
+```json
+{ "github": { "release": true } }
+```
+
+(or `shipeasy --github-release` for a single run).
+
+How it works:
+
+- It runs **after** the push and the publish, so a failed publish never leaves a GitHub release behind. It uses the GitHub REST API through Node's built-in `fetch` — no extra dependency.
+- **Token:** read from the environment variable named by `github.tokenEnv` (default `GITHUB_TOKEN`), then `GH_TOKEN`, then `gh auth token` if the GitHub CLI is installed. The token needs permission to write repository contents (classic: `repo`; fine-grained: *Contents: Read and write*).
+- **Repository:** taken from the `origin` remote (`https://github.com/me/repo.git` or `git@github.com:me/repo.git`), or set `github.repo` to `"me/repo"`.
+- **Fail early:** a missing token or an unknown repository aborts *before* anything is changed (in a dry run it is only a warning).
+- Versions with a prerelease part (`1.0.0-beta.0`) are marked as *pre-release* on GitHub.
+- The release needs the tag on GitHub, so keep `git.tag` and `git.push` enabled.
+- With `--dry-run` no API call is made.
+
+```jsonc
+{
+  "github": {
+    "release": true,
+    "draft": false,                  // true = create a draft you publish by hand
+    "releaseName": "v${version}",    // title; variables: version, name
+    "tokenEnv": "GITHUB_TOKEN",
+    "repo": false                    // or "me/repo"
+  }
+}
+```
+
 ## pnpm and npm
 
 shipeasy detects which tool publishes your package (`packageManager` option, default `auto`):
@@ -205,6 +239,7 @@ shipeasy [increment] [options]
 | `--no-push` | Skip push only |
 | `--no-npm` | Skip publishing |
 | `--no-changelog` | Don't update the changelog this time |
+| `--github-release` / `--no-github-release` | Create (or skip) the GitHub release for this run |
 | `--verbose` | Print every command that is run |
 | `-v, --version` / `-h, --help` | |
 
@@ -230,6 +265,11 @@ Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. 
 | `npm.tag` | `false` | dist-tag; `false` = preid for prereleases, `latest` otherwise |
 | `npm.access` | `false` | `"public"`, `"restricted"` or `false` |
 | `changelog.*` | see [Changelog](#changelog) | |
+| `github.release` | `false` | Create a GitHub release |
+| `github.draft` | `false` | Create it as a draft |
+| `github.releaseName` | `"v${version}"` | Release title template |
+| `github.tokenEnv` | `"GITHUB_TOKEN"` | Env variable holding the token |
+| `github.repo` | `false` | `"owner/name"`, or from the git remote |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell commands |
 
 Templates (`commitMessage`, `tagName`, `tagAnnotation`, hooks) may use `${version}`, `${latestVersion}`, `${name}`; unknown placeholders are left as written.
@@ -264,7 +304,7 @@ console.log(result.version, result.tagName, result.changelog);
 semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 ```
 
-`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, dryRun }` and throws a `ShipeasyError` for expected failures.
+`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, dryRun }` and throws a `ShipeasyError` for expected failures.
 
 ## Releasing from CI
 
@@ -273,6 +313,7 @@ semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 - run: pnpm shipeasy --ci          # no prompt
   env:
     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # for github.release (needs `contents: write`)
 ```
 
 Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the commits since the last tag, and make sure the job is allowed to push to the branch.
@@ -285,6 +326,7 @@ Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the co
 | `conventional.ts` | commit parsing, bump recommendation |
 | `changelog.ts` | render and insert changelog sections |
 | `config.ts` | defaults, validation, layering, loading |
+| `github.ts` | GitHub repo parsing and release creation (REST API) |
 | `pm.ts` | npm / pnpm detection and publish command |
 | `exec.ts` | process runner; writes are skipped in dry-run |
 | `git.ts`, `pkg.ts` | git operations, package.json / lockfile edits |

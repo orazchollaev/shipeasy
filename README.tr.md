@@ -37,7 +37,8 @@ Commit'lerini [Conventional Commits](https://www.conventionalcommits.org) format
 6. `hooks.afterBump` (ör. build)
 7. `git add` → `commit` → `tag` → `push --follow-tags`
 8. `npm publish` veya `pnpm publish`
-9. `hooks.afterRelease`
+9. GitHub release (açıksa)
+10. `hooks.afterRelease`
 
 ## Sürüm kuralları (`auto`)
 
@@ -74,6 +75,35 @@ Hepsi `changelog` altından ayarlanır:
 
 Tek seferlik kapatmak için: `shipeasy --no-changelog`.
 
+## GitHub release
+
+Açarsan her release GitHub'da **Releases** sekmesinde de görünür; notlar o sürümün changelog bölümüdür:
+
+```json
+{ "github": { "release": true } }
+```
+
+(tek seferlik için `shipeasy --github-release`)
+
+- Push ve publish'ten **sonra** çalışır; publish patlarsa GitHub release oluşmaz. Node'un yerleşik `fetch`'iyle GitHub REST API'sini kullanır, ek bağımlılık yoktur.
+- **Token:** `github.tokenEnv` (varsayılan `GITHUB_TOKEN`), sonra `GH_TOKEN`, sonra kuruluysa `gh auth token`. Token'ın repo içeriğine yazma izni olmalı.
+- **Repo:** `origin` remote'tan bulunur ya da `github.repo: "me/repo"` yazılır.
+- Token yoksa ya da repo bulunamazsa hiçbir şey değişmeden **en baştan** hata verir (dry-run'da sadece uyarı).
+- `1.0.0-beta.0` gibi sürümler GitHub'da *pre-release* işaretlenir.
+- `--dry-run`'da API çağrılmaz.
+
+```jsonc
+{
+  "github": {
+    "release": true,
+    "draft": false,                // true = taslak oluştur
+    "releaseName": "v${version}",
+    "tokenEnv": "GITHUB_TOKEN",
+    "repo": false
+  }
+}
+```
+
 ## pnpm / npm
 
 `packageManager` ayarı (`auto` varsayılan) sırayla şuna bakar: `package.json` içindeki `"packageManager": "pnpm@..."` alanı → `pnpm-lock.yaml` → yoksa npm. Elle zorlamak için config'e `"packageManager": "pnpm"` yaz.
@@ -105,6 +135,7 @@ Sırayla shell'de çalışır, sıfırdan farklı çıkış kodu release'i durdu
 | `--tag <tag>` | npm dist-tag |
 | `-c, --config <dosya>` | Config dosyası |
 | `--no-git` / `--no-push` / `--no-npm` / `--no-changelog` | İlgili adımı atla |
+| `--github-release` / `--no-github-release` | GitHub release oluştur / atla |
 | `--verbose` | Çalışan her komutu yazdır |
 
 ## Config

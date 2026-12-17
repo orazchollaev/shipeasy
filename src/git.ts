@@ -23,6 +23,14 @@ export async function hasRemote(exec: Executor): Promise<boolean> {
   return (await git(exec, 'remote')).trim() !== '';
 }
 
+/** URL of "origin" (or the first remote), if any. */
+export async function remoteUrl(exec: Executor): Promise<string | undefined> {
+  const remotes = (await git(exec, 'remote')).split(/\s+/).filter(Boolean);
+  const name = remotes.includes('origin') ? 'origin' : remotes[0];
+  if (!name) return undefined;
+  return (await git(exec, 'remote', 'get-url', name)).trim() || undefined;
+}
+
 export async function tagExists(exec: Executor, name: string): Promise<boolean> {
   return (await git(exec, 'tag', '--list', name)).trim() === name;
 }

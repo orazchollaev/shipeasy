@@ -21,6 +21,18 @@ export interface NpmConfig {
   access: 'public' | 'restricted' | false;
 }
 
+export interface GithubConfig {
+  /** Create a GitHub release for the tag (notes = the changelog section). */
+  release: boolean;
+  draft: boolean;
+  /** Release title template. */
+  releaseName: string;
+  /** Environment variable holding the token (GH_TOKEN and the `gh` CLI are fallbacks). */
+  tokenEnv: string;
+  /** "owner/name"; `false` = taken from the git remote. */
+  repo: string | false;
+}
+
 export interface ChangelogSection {
   /** Conventional-commit type, e.g. "feat". */
   type: string;
@@ -60,6 +72,7 @@ export interface ShipeasyConfig {
   git: GitConfig;
   npm: NpmConfig;
   changelog: ChangelogConfig;
+  github: GithubConfig;
   hooks: HooksConfig;
 }
 
@@ -105,6 +118,7 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     showHash: true,
     commitUrl: false,
   },
+  github: { release: false, draft: false, releaseName: 'v${version}', tokenEnv: 'GITHUB_TOKEN', repo: false },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -164,6 +178,16 @@ const SCHEMA: Schema = {
         otherTitle: { type: 'stringOrFalse' },
         showHash: bool,
         commitUrl: { type: 'stringOrFalse' },
+      },
+    },
+    github: {
+      type: 'object',
+      fields: {
+        release: bool,
+        draft: bool,
+        releaseName: str,
+        tokenEnv: str,
+        repo: { type: 'stringOrFalse' },
       },
     },
     hooks: {

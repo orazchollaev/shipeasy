@@ -129,6 +129,56 @@ describe('release (real git repo)', () => {
     }
   });
 
+  describe('GitHub release', () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ html_url: 'https://github.com/me/demo/releases/tag/x' }), { status: 201 });
+    }) as unknown as typeof fetch;
+    const base = { git: { push: false }, npm: { publish: false }, github: { release: true, repo: 'me/demo' } };
+    beforeEach(() => void (calls.length = 0));
+
+    it('creates a release whose notes are the changelog section', async () => {
+      const result = await release({ cwd: dir, logger, config: base, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch });
+      assert.equal(result.githubRelease, 'https://github.com/me/demo/releases/tag/x');
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]?.url, 'https://api.github.com/repos/me/demo/releases');
+      assert.equal(calls[0]?.body['tag_name'], 'v1.1.0');
+      assert.equal(calls[0]?.body['prerelease'], false);
+      const notes = String(calls[0]?.body['body']);
+      assert.match(notes, /### Features/);
+      assert.doesNotMatch(notes, /^## 1\.1\.0/);
+    });
+
+    it('marks prereleases and works with the changelog file disabled', async () => {
+      await release({
+        cwd: dir, logger, increment: 'prerelease', env: { GH_TOKEN: 't' }, fetch: fakeFetch,
+        config: { ...base, changelog: { enabled: false } },
+      });
+      assert.equal(calls[0]?.body['prerelease'], true);
+      assert.equal(git('ls-files', 'CHANGELOG.md'), '');
+    });
+
+    it('fails before changing anything when there is no token', async () => {
+      await assert.rejects(release({ cwd: dir, logger, config: base, env: {}, fetch: fakeFetch }), /no token found/);
+      assert.equal(git('tag', '--list', 'v1.1.0'), '');
+      assert.equal(calls.length, 0);
+    });
+
+    it('fails when the repository cannot be determined', async () => {
+      await assert.rejects(
+        release({ cwd: dir, logger, config: { ...base, github: { release: true } }, env: { GITHUB_TOKEN: 't' } }),
+        /could not determine the GitHub repository/,
+      );
+    });
+
+    it('does not call the API in a dry run', async () => {
+      await release({ cwd: dir, logger, dryRun: true, config: base, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch });
+      assert.equal(calls.length, 0);
+      assert.ok(lines.some((l) => l.includes('create GitHub release')));
+    });
+  });
+
   it('dry-run changes nothing', async () => {
     const before = git('rev-parse', 'HEAD');
     const { executor, npmCalls } = recordingExecutor(true);
