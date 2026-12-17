@@ -88,9 +88,10 @@ Açarsan her release GitHub'da **Releases** sekmesinde de görünür; notlar o s
 - Push ve publish'ten **sonra** çalışır; publish patlarsa GitHub release oluşmaz. Node'un yerleşik `fetch`'iyle GitHub REST API'sini kullanır, ek bağımlılık yoktur.
 - **Token:** `github.tokenEnv` (varsayılan `GITHUB_TOKEN`), sonra `GH_TOKEN`, sonra kuruluysa `gh auth token`. Token'ın repo içeriğine yazma izni olmalı.
 - **Repo:** `origin` remote'tan bulunur ya da `github.repo: "me/repo"` yazılır.
-- Token yoksa ya da repo bulunamazsa hiçbir şey değişmeden **en baştan** hata verir (dry-run'da sadece uyarı).
+- **Token yoksa tarayıcı açılır:** push'tan sonra GitHub'ın *yeni release* sayfası varsayılan tarayıcında tag, başlık, pre-release işareti ve notlar doldurulmuş olarak açılır; sadece **Publish release**'e basarsın. Link ayrıca yazdırılır (çok uzun notlar linki kullanılabilir tutmak için kısaltılır). CI'da `GITHUB_TOKEN` tanımla.
+- Repo bulunamazsa hiçbir şey değişmeden **en baştan** hata verir (dry-run'da sadece uyarı).
 - `1.0.0-beta.0` gibi sürümler GitHub'da *pre-release* işaretlenir.
-- `--dry-run`'da API çağrılmaz.
+- `--dry-run`'da API çağrılmaz, tarayıcı açılmaz.
 
 ```jsonc
 {

@@ -7,7 +7,8 @@ import { parseCommits } from './conventional.ts';
 import { ShipeasyError } from './errors.ts';
 import { createExecutor, type Executor } from './exec.ts';
 import * as git from './git.ts';
-import { createGithubRelease, parseGithubRepo, type GithubRepo } from './github.ts';
+import { openUrl } from './browser.ts';
+import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from './github.ts';
 import { createLogger, type Logger } from './logger.ts';
 import { detectPackageManager, publishCommand } from './pm.ts';
 import { parse } from './semver.ts';
@@ -34,6 +35,8 @@ export interface ReleaseOptions {
   env?: Readonly<Record<string, string | undefined>>;
   /** HTTP client for the GitHub API. Defaults to the global fetch. */
   fetch?: typeof fetch;
+  /** Opens a URL in the browser (used when there is no GitHub token). Defaults to the OS opener. */
+  openUrl?: (url: string) => Promise<boolean>;
 }
 
 export interface ReleaseResult {
@@ -50,6 +53,8 @@ export interface ReleaseResult {
   changelog: string | undefined;
   /** URL of the GitHub release, when one was created. */
   githubRelease: string | undefined;
+  /** `api` = created directly, `browser` = the prefilled "new release" page was opened. */
+  githubReleaseVia: 'api' | 'browser' | undefined;
 }
 
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
@@ -122,7 +127,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     }
     ghToken = await findGithubToken(options.env, config.github.tokenEnv, exec);
     if (!ghToken) {
-      problem(`GitHub release: no token found. Set ${config.github.tokenEnv} (or GH_TOKEN, or run \`gh auth login\`).`);
+      logger.warn(
+        `GitHub release: no token found (${config.github.tokenEnv}, GH_TOKEN, gh CLI); the "new release" page will be opened in your browser instead.`,
+      );
     }
     if (!config.git.tag || !doPush) {
       logger.warn('GitHub release needs the tag to be pushed; enable git.tag and git.push.');
@@ -154,7 +161,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
-    config.github.release && `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}`,
+    config.github.release && `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
     config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
   ].filter((line): line is string => typeof line === 'string');
   logger.info('Release plan:');
@@ -232,17 +239,26 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
 
   let githubRelease: string | undefined;
+  let githubReleaseVia: 'api' | 'browser' | undefined;
   if (config.github.release) {
     const name = render(config.github.releaseName, vars);
-    if (dryRun || !ghRepo || !ghToken) {
-      logger.dry(`create GitHub release "${name}" for tag ${tagName}`);
+    const body = (changelog ?? '').split('\n').slice(1).join('\n').trim();
+    if (dryRun || !ghRepo) {
+      logger.dry(`${ghToken ? 'create' : 'open in browser'} GitHub release "${name}" for tag ${tagName}`);
+    } else if (!ghToken) {
+      githubRelease = newReleaseUrl({ ...ghRepo, tagName, name, body, prerelease: prereleaseId !== undefined });
+      githubReleaseVia = 'browser';
+      const opened = await (options.openUrl ?? openUrl)(githubRelease);
+      logger.step(`Finish the GitHub release in your browser: ${githubRelease}`);
+      if (!opened) logger.warn('Could not launch a browser; open the link above manually.');
     } else {
+      githubReleaseVia = 'api';
       githubRelease = await createGithubRelease({
         ...ghRepo,
         token: ghToken,
         tagName,
         name,
-        body: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
+        body,
         draft: config.github.draft,
         prerelease: prereleaseId !== undefined,
         ...(options.fetch && { fetch: options.fetch }),
@@ -266,6 +282,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     published,
     changelog,
     githubRelease,
+    githubReleaseVia,
   };
 }
 

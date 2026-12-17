@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createGithubRelease, parseGithubRepo } from '../src/github.ts';
+import { createGithubRelease, newReleaseUrl, parseGithubRepo } from '../src/github.ts';
 
 describe('parseGithubRepo', () => {
   it('understands the usual remote formats', () => {
@@ -41,5 +41,25 @@ describe('createGithubRelease', () => {
   it('reports API errors', async () => {
     const fakeFetch = (async () => new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 })) as unknown as typeof fetch;
     await assert.rejects(createGithubRelease({ ...input, fetch: fakeFetch }), /401 Bad credentials.*token/);
+  });
+});
+
+describe('newReleaseUrl', () => {
+  const input = { owner: 'me', repo: 'r', tagName: 'v1.0.0', name: 'v1.0.0', body: '### Features\n\n- a & b', prerelease: false };
+
+  it('prefills the form', () => {
+    const url = new URL(newReleaseUrl(input));
+    assert.equal(url.pathname, '/me/r/releases/new');
+    assert.equal(url.searchParams.get('tag'), 'v1.0.0');
+    assert.equal(url.searchParams.get('body'), '### Features\n\n- a & b');
+    assert.equal(url.searchParams.has('prerelease'), false);
+    assert.equal(new URL(newReleaseUrl({ ...input, prerelease: true })).searchParams.get('prerelease'), '1');
+  });
+
+  it('truncates very long notes to keep the URL usable', () => {
+    const body = Array.from({ length: 2000 }, (_, i) => `- change number ${i}`).join('\n');
+    const url = newReleaseUrl({ ...input, body });
+    assert.ok(url.length <= 7100, String(url.length));
+    assert.match(new URL(url).searchParams.get('body') ?? '', /truncated/);
   });
 });

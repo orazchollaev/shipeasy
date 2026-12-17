@@ -159,10 +159,28 @@ describe('release (real git repo)', () => {
       assert.equal(git('ls-files', 'CHANGELOG.md'), '');
     });
 
-    it('fails before changing anything when there is no token', async () => {
-      await assert.rejects(release({ cwd: dir, logger, config: base, env: {}, fetch: fakeFetch }), /no token found/);
-      assert.equal(git('tag', '--list', 'v1.1.0'), '');
-      assert.equal(calls.length, 0);
+    it('opens the prefilled "new release" page in the browser when there is no token', async () => {
+      const opened: string[] = [];
+      const result = await release({
+        cwd: dir, logger, config: base, env: {}, fetch: fakeFetch,
+        openUrl: (url) => { opened.push(url); return Promise.resolve(true); },
+      });
+      assert.equal(calls.length, 0); // no API call
+      assert.equal(result.githubReleaseVia, 'browser');
+      assert.equal(opened.length, 1);
+      const url = new URL(opened[0]!);
+      assert.equal(url.origin + url.pathname, 'https://github.com/me/demo/releases/new');
+      assert.equal(url.searchParams.get('tag'), 'v1.1.0');
+      assert.equal(url.searchParams.get('title'), 'v1.1.0');
+      assert.match(url.searchParams.get('body') ?? '', /### Features/);
+      assert.equal(git('tag', '--list', 'v1.1.0'), 'v1.1.0'); // the release itself still happened
+    });
+
+    it('does not open a browser in a dry run', async () => {
+      const opened: string[] = [];
+      await release({ cwd: dir, logger, dryRun: true, config: base, env: {}, openUrl: (u) => { opened.push(u); return Promise.resolve(true); } });
+      assert.equal(opened.length, 0);
+      assert.ok(lines.some((l) => l.includes('open in browser')));
     });
 
     it('fails when the repository cannot be determined', async () => {

@@ -169,10 +169,11 @@ How it works:
 - It runs **after** the push and the publish, so a failed publish never leaves a GitHub release behind. It uses the GitHub REST API through Node's built-in `fetch` — no extra dependency.
 - **Token:** read from the environment variable named by `github.tokenEnv` (default `GITHUB_TOKEN`), then `GH_TOKEN`, then `gh auth token` if the GitHub CLI is installed. The token needs permission to write repository contents (classic: `repo`; fine-grained: *Contents: Read and write*).
 - **Repository:** taken from the `origin` remote (`https://github.com/me/repo.git` or `git@github.com:me/repo.git`), or set `github.repo` to `"me/repo"`.
-- **Fail early:** a missing token or an unknown repository aborts *before* anything is changed (in a dry run it is only a warning).
+- **No token? Your browser opens instead.** After the push, shipeasy opens GitHub's *new release* page in your default browser with the tag, title, pre-release flag and notes already filled in — you only press **Publish release**. The link is also printed, in case no browser can be launched (very long notes are shortened to keep the link usable). In CI there is no token problem to solve: set `GITHUB_TOKEN` there.
+- An unknown repository aborts *before* anything is changed (in a dry run it is only a warning).
 - Versions with a prerelease part (`1.0.0-beta.0`) are marked as *pre-release* on GitHub.
 - The release needs the tag on GitHub, so keep `git.tag` and `git.push` enabled.
-- With `--dry-run` no API call is made.
+- With `--dry-run` no API call is made and no browser is opened.
 
 ```jsonc
 {
@@ -304,7 +305,7 @@ console.log(result.version, result.tagName, result.changelog);
 semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 ```
 
-`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, dryRun }` and throws a `ShipeasyError` for expected failures.
+`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch`, `openUrl` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }` and throws a `ShipeasyError` for expected failures.
 
 ## Releasing from CI
 
@@ -326,6 +327,7 @@ Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the co
 | `conventional.ts` | commit parsing, bump recommendation |
 | `changelog.ts` | render and insert changelog sections |
 | `config.ts` | defaults, validation, layering, loading |
+| `browser.ts` | Opens a URL in the default browser |
 | `github.ts` | GitHub repo parsing and release creation (REST API) |
 | `pm.ts` | npm / pnpm detection and publish command |
 | `exec.ts` | process runner; writes are skipped in dry-run |

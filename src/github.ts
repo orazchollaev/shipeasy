@@ -54,3 +54,30 @@ export async function createGithubRelease(input: CreateReleaseInput): Promise<st
   }
   return typeof payload.html_url === 'string' ? payload.html_url : `https://github.com/${input.owner}/${input.repo}/releases/tag/${input.tagName}`;
 }
+
+export interface NewReleaseUrlInput extends GithubRepo {
+  tagName: string;
+  name: string;
+  body: string;
+  prerelease: boolean;
+}
+
+/** URLs beyond this length are rejected by some browsers/servers, so long notes are cut. */
+const MAX_URL_LENGTH = 7000;
+
+/** Link to GitHub's "new release" form with tag, title and notes prefilled. */
+export function newReleaseUrl(input: NewReleaseUrlInput): string {
+  const build = (body: string): string => {
+    const params = new URLSearchParams({ tag: input.tagName, title: input.name });
+    if (body) params.set('body', body);
+    if (input.prerelease) params.set('prerelease', '1');
+    return `https://github.com/${input.owner}/${input.repo}/releases/new?${params.toString()}`;
+  };
+  let body = input.body;
+  let url = build(body);
+  while (url.length > MAX_URL_LENGTH && body.length > 0) {
+    body = body.slice(0, Math.floor(body.length * 0.8)).replace(/\n[^\n]*$/, '');
+    url = build(body ? `${body}\n\n…(truncated)` : '');
+  }
+  return url;
+}
