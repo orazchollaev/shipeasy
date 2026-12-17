@@ -380,6 +380,17 @@ test/         mirrors src/ (node:test, includes integration tests on real tempor
 docs/         the documentation site (Vite, deployed on Vercel; never published to npm)
 ```
 
+## Documentation site
+
+The docs live in [`docs/`](./docs) as a small Vite app (its own `package.json`, markdown pages in `docs/content/`). It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist), so `docs/` never reaches `node_modules` of your users — check with `npm pack --dry-run`.
+
+```sh
+npm run docs:dev     # http://localhost:5173
+npm run docs:build   # static site in docs/dist
+```
+
+**Deploy on Vercel:** import the GitHub repository and set **Root Directory** to `docs`. `docs/vercel.json` already sets the framework (Vite), build command and output directory. Every push to `main` redeploys.
+
 ## Development
 
 Development needs Node ≥ 22.18 (tests run TypeScript natively); the published package runs on Node ≥ 20.
