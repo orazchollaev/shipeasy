@@ -8,6 +8,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 
 - [Install](#install)
 - [Quick start](#quick-start)
+- [`shipeasy init`](#shipeasy-init)
 - [How a release works](#how-a-release-works)
 - [Choosing the version](#choosing-the-version)
 - [Changelog](#changelog)
@@ -47,6 +48,25 @@ pnpm release prerelease  # 1.0.0 -> 1.0.1-beta.0, published under the "beta" dis
 ```
 
 Write your commits as [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`, `fix(api): ...`, `feat!: ...`) and shipeasy works out the version and the changelog for you.
+
+## `shipeasy init`
+
+```sh
+npx shipeasy init          # creates .shipeasy.json
+npx shipeasy init --force  # overwrite an existing one
+```
+
+`init` looks at your project and writes a ready-to-use `.shipeasy.json` with only the settings that matter for it:
+
+| It finds… | It writes… |
+| --- | --- |
+| a `typecheck` / `test` script | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — uses pnpm or npm as detected |
+| a `build` script | `hooks.afterBump` (`… run build`) |
+| a github.com `origin` remote | `github.release: true` |
+| a scoped package (`@me/pkg`) | `npm.access: "public"` |
+| you are on `main` / `master` | `git.requireBranch` set to that branch |
+
+The placeholder `npm test` script ("no test specified") is ignored. An existing config is never overwritten without `--force`. Run `shipeasy --dry-run` afterwards to preview your first release.
 
 ## How a release works
 
@@ -181,11 +201,34 @@ How it works:
     "release": true,
     "draft": false,                  // true = create a draft you publish by hand
     "releaseName": "v${version}",    // title; variables: version, name
+    "notes": "${changelog}",         // release body template, see below
     "tokenEnv": "GITHUB_TOKEN",
     "repo": false                    // or "me/repo"
   }
 }
 ```
+
+### Release notes template
+
+The text of a GitHub release does not have to be the changelog verbatim. `github.notes` is its own template (default `${changelog}`), independent of `changelog.*`, so the file and the GitHub page can look different:
+
+```json
+{
+  "github": {
+    "releaseName": "${name} ${version}",
+    "notes": "## What's new in ${version}\n\n${changelog}\n\n**Full diff:** ${compareUrl}\n\n`npm i ${name}@${version}`"
+  }
+}
+```
+
+| Variable | Value |
+| --- | --- |
+| `${changelog}` | this version's changelog section **without** its heading (built even if `changelog.enabled` is `false`) |
+| `${version}`, `${name}`, `${date}` | version, package name, `YYYY-MM-DD` |
+| `${tagName}`, `${previousTag}` | new tag, previous tag |
+| `${compareUrl}` | `https://github.com/<owner>/<repo>/compare/<previousTag>...<tagName>` |
+
+The same text is prefilled in the browser form when no token is available.
 
 ## pnpm and npm
 
@@ -242,6 +285,7 @@ shipeasy [increment] [options]
 | `--no-changelog` | Don't update the changelog this time |
 | `--github-release` / `--no-github-release` | Create (or skip) the GitHub release for this run |
 | `--verbose` | Print every command that is run |
+| `init` (command) | Create `.shipeasy.json`; add `--force` to overwrite |
 | `-v, --version` / `-h, --help` | |
 
 Exit code is `0` on success, `1` on failure, `130` when you decline the confirmation.
@@ -269,6 +313,7 @@ Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. 
 | `github.release` | `false` | Create a GitHub release |
 | `github.draft` | `false` | Create it as a draft |
 | `github.releaseName` | `"v${version}"` | Release title template |
+| `github.notes` | `"${changelog}"` | Release notes template |
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Env variable holding the token |
 | `github.repo` | `false` | `"owner/name"`, or from the git remote |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell commands |
@@ -329,6 +374,7 @@ Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the co
 | `config.ts` | defaults, validation, layering, loading |
 | `browser.ts` | Opens a URL in the default browser |
 | `github.ts` | GitHub repo parsing and release creation (REST API) |
+| `init.ts` | `shipeasy init`: derives a starter config |
 | `pm.ts` | npm / pnpm detection and publish command |
 | `exec.ts` | process runner; writes are skipped in dry-run |
 | `git.ts`, `pkg.ts` | git operations, package.json / lockfile edits |

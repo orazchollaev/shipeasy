@@ -15,6 +15,15 @@ pnpm add     --save-dev shipeasy
 
 `package.json` içine: `{ "scripts": { "release": "shipeasy" } }`
 
+## `shipeasy init`
+
+```sh
+npx shipeasy init          # .shipeasy.json oluşturur
+npx shipeasy init --force  # varsa üzerine yazar
+```
+
+Projene bakıp sadece gereken ayarları yazar: `typecheck`/`test` script'i varsa `hooks.beforeBump`, `build` varsa `hooks.afterBump` (pnpm/npm'e göre), github.com remote'u varsa `github.release: true`, scope'lu paketse `npm.access: "public"`, `main`/`master` üzerindeysen `git.requireBranch`. Var olan config `--force` olmadan ezilmez.
+
 ## Kullanım
 
 ```sh
@@ -92,6 +101,11 @@ Açarsan her release GitHub'da **Releases** sekmesinde de görünür; notlar o s
 - Repo bulunamazsa hiçbir şey değişmeden **en baştan** hata verir (dry-run'da sadece uyarı).
 - `1.0.0-beta.0` gibi sürümler GitHub'da *pre-release* işaretlenir.
 - `--dry-run`'da API çağrılmaz, tarayıcı açılmaz.
+- **Release notları ayrı şablon:** `github.notes` (varsayılan `${changelog}`) changelog dosyasından bağımsızdır. Değişkenler: `${changelog}` (başlıksız bölüm), `${version}`, `${name}`, `${date}`, `${tagName}`, `${previousTag}`, `${compareUrl}`.
+
+```json
+{ "github": { "releaseName": "${name} ${version}", "notes": "## ${version} sürümünde yenilikler\n\n${changelog}\n\nFark: ${compareUrl}" } }
+```
 
 ```jsonc
 {
@@ -138,6 +152,7 @@ Sırayla shell'de çalışır, sıfırdan farklı çıkış kodu release'i durdu
 | `--no-git` / `--no-push` / `--no-npm` / `--no-changelog` | İlgili adımı atla |
 | `--github-release` / `--no-github-release` | GitHub release oluştur / atla |
 | `--verbose` | Çalışan her komutu yazdır |
+| `init` (komut) | `.shipeasy.json` oluştur (`--force` ile üzerine yaz) |
 
 ## Config
 
