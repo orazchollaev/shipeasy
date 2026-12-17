@@ -1,47 +1,65 @@
 import './styles.css';
-import { createRenderer, indexHeadings } from './markdown.ts';
-import { home, pages } from './pages.ts';
+import { DEFAULT_LANG, LANGS, STRINGS, initialLang, isLang, type Lang } from './i18n.ts';
+import { render } from './markdown.ts';
+import { headingToPage, pagesFor } from './pages.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app not found');
 
-const headingToPage = indexHeadings(pages);
-
-/** `#/slug` or `#/slug/heading-id` */
-function parseRoute(hash: string): { slug: string; anchor: string | undefined } {
-  const [, slug, anchor] = /^#\/([^/]+)(?:\/(.+))?$/.exec(hash) ?? [];
-  return { slug: pages.some((p) => p.slug === slug) ? (slug as string) : home.slug, anchor };
+/** `#/<lang>/<slug>/<heading-id>`; lang and heading are optional. */
+function parseRoute(): { lang: Lang; slug: string | undefined; anchor: string | undefined } {
+  const [first, second, third] = location.hash.replace(/^#\/?/, '').split('/');
+  if (isLang(first)) return { lang: first, slug: second, anchor: third };
+  return { lang: initialLang(), slug: first, anchor: second };
 }
 
-function render(): void {
-  const { slug, anchor } = parseRoute(location.hash);
+const href = (lang: Lang, slug: string): string => `#/${lang}/${slug}`;
+
+const ICON = {
+  sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+};
+
+const isDark = (): boolean => document.documentElement.dataset['theme'] === 'dark';
+
+function view(): void {
+  const { lang, slug, anchor } = parseRoute();
+  const t = STRINGS[lang];
+  const pages = pagesFor(lang);
   const index = Math.max(0, pages.findIndex((p) => p.slug === slug));
-  const page = pages[index] ?? home;
+  const page = pages[index];
+  if (!page) return;
   const prev = pages[index - 1];
   const next = pages[index + 1];
-  const html = createRenderer(headingToPage, page.slug).parse(page.markdown) as string;
+  const html = render(page.markdown, { lang, slug: page.slug, ids: page.ids, headingToPage, copyLabel: t.copy });
+
+  document.documentElement.lang = lang;
+  document.title = index === 0 ? `shipeasy ${t.docsSuffix}` : `${page.title} · shipeasy`;
 
   app!.innerHTML = `
     <header class="top">
-      <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
-      <a class="brand" href="#/${home.slug}"><span class="logo"></span>shipeasy</a>
-      <a class="gh" href="https://github.com/shiftfndev-stack/shipeasy" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a class="gh" href="https://www.npmjs.com/package/shipeasy" target="_blank" rel="noopener noreferrer">npm</a>
+      <button class="menu" type="button" aria-label="${t.menu}">${t.menu}</button>
+      <a class="brand" href="${href(lang, pages[0]?.slug ?? '')}">shipeasy</a>
+      <span class="spacer"></span>
+      <select class="lang" aria-label="${t.language}">
+        ${LANGS.map((l) => `<option value="${l.code}"${l.code === lang ? ' selected' : ''}>${l.label}</option>`).join('')}
+      </select>
+      <button class="theme" type="button" aria-label="${t.theme}" title="${t.theme}">${isDark() ? ICON.sun : ICON.moon}</button>
+      <a class="ext" href="https://github.com/shiftfndev-stack/shipeasy" target="_blank" rel="noopener noreferrer">GitHub</a>
     </header>
-    <nav class="side" aria-label="Documentation">
-      ${pages
-        .map((p) => `<a href="#/${p.slug}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${p.title}</a>`)
-        .join('')}
-    </nav>
-    <main class="content">
-      <article>${html}</article>
-      <footer class="pager">
-        ${prev ? `<a class="prev" href="#/${prev.slug}"><small>Previous</small>${prev.title}</a>` : '<span></span>'}
-        ${next ? `<a class="next" href="#/${next.slug}"><small>Next</small>${next.title}</a>` : '<span></span>'}
-      </footer>
-    </main>`;
+    <div class="layout">
+      <nav class="side">
+        ${pages.map((p) => `<a href="${href(lang, p.slug)}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${p.title}</a>`).join('')}
+      </nav>
+      <main>
+        <article>${html}</article>
+        <footer class="pager">
+          ${prev ? `<a href="${href(lang, prev.slug)}">← ${prev.title}</a>` : '<span></span>'}
+          ${next ? `<a href="${href(lang, next.slug)}">${next.title} →</a>` : '<span></span>'}
+        </footer>
+      </main>
+    </div>`;
 
-  document.title = page.slug === home.slug ? 'shipeasy docs' : `${page.title} · shipeasy docs`;
   document.body.classList.remove('nav-open');
   const target = anchor ? document.getElementById(anchor) : null;
   if (target) target.scrollIntoView();
@@ -52,17 +70,32 @@ app.addEventListener('click', (event) => {
   const el = event.target as HTMLElement;
   if (el.closest('.menu')) {
     document.body.classList.toggle('nav-open');
-    return;
-  }
-  const copy = el.closest<HTMLButtonElement>('.copy');
-  if (copy) {
-    const code = copy.parentElement?.querySelector('code')?.textContent ?? '';
+  } else if (el.closest('.theme')) {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset['theme'] = next;
+    localStorage.setItem('theme', next);
+    const button = el.closest('.theme');
+    if (button) button.innerHTML = next === 'dark' ? ICON.sun : ICON.moon;
+  } else if (el.closest('.copy')) {
+    const button = el.closest<HTMLButtonElement>('.copy');
+    const code = button?.parentElement?.querySelector('code')?.textContent ?? '';
+    const t = STRINGS[parseRoute().lang];
     void navigator.clipboard.writeText(code).then(() => {
-      copy.textContent = 'Copied';
-      setTimeout(() => (copy.textContent = 'Copy'), 1500);
+      if (!button) return;
+      button.textContent = t.copied;
+      setTimeout(() => (button.textContent = t.copy), 1500);
     });
   }
 });
 
-window.addEventListener('hashchange', render);
-render();
+app.addEventListener('change', (event) => {
+  const select = (event.target as HTMLElement).closest<HTMLSelectElement>('.lang');
+  if (!select || !isLang(select.value)) return;
+  localStorage.setItem('lang', select.value);
+  const { slug } = parseRoute();
+  location.hash = `#/${select.value}/${slug ?? ''}`;
+});
+
+window.addEventListener('hashchange', view);
+if (!location.hash) history.replaceState(null, '', `#/${initialLang() ?? DEFAULT_LANG}/`);
+view();

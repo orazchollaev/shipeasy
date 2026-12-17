@@ -1,0 +1,41 @@
+# Yapılandırma
+
+Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipeasy"` anahtarının altına yaz. Tüm seçenekler isteğe bağlıdır ve **bilinmeyen veya yanlış tipteki seçenekler**, seçeneğin adını belirten bir mesajla reddedilir. CLI flag'leri dosyadaki değerlerin üzerine yazar.
+
+| Seçenek | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `preid` | `"beta"` | Prerelease tanımlayıcısı |
+| `packageManager` | `"auto"` | `auto`, `npm` veya `pnpm` |
+| `git.commit` | `true` | Sürümü commit'le |
+| `git.tag` | `true` | Açıklamalı bir tag oluştur |
+| `git.push` | `true` | `git push --follow-tags` (remote yoksa atlanır) |
+| `git.requireCleanDir` | `true` | Çalışma dizini kirliyse iptal et |
+| `git.requireBranch` | `false` | Yalnızca bu daldan sürüm çıkar, örn. `"main"` |
+| `git.commitMessage` | `"chore(release): v${version}"` | Commit mesajı şablonu |
+| `git.tagName` | `"v${version}"` | Tag adı şablonu (son tag'i bulmak için de kullanılır) |
+| `git.tagAnnotation` | `"Release ${version}"` | Tag mesajı şablonu |
+| `npm.publish` | `true` | Push'tan sonra yayınla |
+| `npm.tag` | `false` | dist-tag; `false` = prerelease'lerde preid, aksi halde `latest` |
+| `npm.access` | `false` | `"public"`, `"restricted"` veya `false` |
+| `changelog.*` | bkz. [Changelog](#changelog) | |
+| `github.release` | `false` | GitHub release oluştur |
+| `github.draft` | `false` | Taslak olarak oluştur |
+| `github.releaseName` | `"v${version}"` | Release başlığı şablonu |
+| `github.notes` | `"${changelog}"` | Release notları şablonu |
+| `github.tokenEnv` | `"GITHUB_TOKEN"` | Token'ı tutan ortam değişkeni |
+| `github.repo` | `false` | `"owner/name"`, ya da git remote'tan |
+| `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell komutları |
+
+Şablonlar (`commitMessage`, `tagName`, `tagAnnotation`, hook'lar) `${version}`, `${latestVersion}`, `${name}` değişkenlerini kullanabilir; bilinmeyen yer tutucular yazıldığı gibi bırakılır.
+
+`main` dalından çıkarılan, GitHub bağlantılı changelog'a sahip, monorepo olmayan bir pnpm projesi için örnek:
+
+```json
+{
+  "packageManager": "pnpm",
+  "git": { "requireBranch": "main" },
+  "npm": { "access": "public" },
+  "changelog": { "commitUrl": "https://github.com/me/repo/commit/${hash}" },
+  "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
+}
+```

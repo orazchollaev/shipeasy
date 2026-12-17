@@ -1,0 +1,41 @@
+# Konfiguration
+
+Lege Optionen in `.shipeasy.json` ab oder unter dem Schlüssel `"shipeasy"` in `package.json`. Alle Optionen sind optional, und **unbekannte oder falsch typisierte Optionen werden abgelehnt**, mit einer Meldung, die die Option benennt. CLI-Flags überschreiben die Datei.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `preid` | `"beta"` | Prerelease-Bezeichner |
+| `packageManager` | `"auto"` | `auto`, `npm` oder `pnpm` |
+| `git.commit` | `true` | Das Release committen |
+| `git.tag` | `true` | Einen annotierten Tag erstellen |
+| `git.push` | `true` | `git push --follow-tags` (ohne Remote übersprungen) |
+| `git.requireCleanDir` | `true` | Abbrechen, wenn der Working Tree unsauber ist |
+| `git.requireBranch` | `false` | Nur von diesem Branch aus releasen, z. B. `"main"` |
+| `git.commitMessage` | `"chore(release): v${version}"` | Vorlage für die Commit-Nachricht |
+| `git.tagName` | `"v${version}"` | Vorlage für den Tag-Namen (wird auch zum Finden des letzten Tags genutzt) |
+| `git.tagAnnotation` | `"Release ${version}"` | Vorlage für die Tag-Nachricht |
+| `npm.publish` | `true` | Nach dem Push veröffentlichen |
+| `npm.tag` | `false` | Dist-Tag; `false` = preid bei Prereleases, sonst `latest` |
+| `npm.access` | `false` | `"public"`, `"restricted"` oder `false` |
+| `changelog.*` | siehe [Changelog](#changelog) | |
+| `github.release` | `false` | Ein GitHub-Release erstellen |
+| `github.draft` | `false` | Als Entwurf erstellen |
+| `github.releaseName` | `"v${version}"` | Vorlage für den Release-Titel |
+| `github.notes` | `"${changelog}"` | Vorlage für die Release Notes |
+| `github.tokenEnv` | `"GITHUB_TOKEN"` | Umgebungsvariable, die den Token enthält |
+| `github.repo` | `false` | `"owner/name"`, oder aus dem Git-Remote |
+| `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-Befehle |
+
+Vorlagen (`commitMessage`, `tagName`, `tagAnnotation`, Hooks) dürfen `${version}`, `${latestVersion}`, `${name}` verwenden; unbekannte Platzhalter bleiben unverändert stehen.
+
+Beispiel für ein Projekt ohne Monorepo mit pnpm, das von `main` aus released wird und einen Changelog mit GitHub-Links hat:
+
+```json
+{
+  "packageManager": "pnpm",
+  "git": { "requireBranch": "main" },
+  "npm": { "access": "public" },
+  "changelog": { "commitUrl": "https://github.com/me/repo/commit/${hash}" },
+  "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
+}
+```

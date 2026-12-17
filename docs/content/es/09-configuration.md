@@ -1,0 +1,41 @@
+# Configuración
+
+Coloca las opciones en `.shipeasy.json`, o bajo una clave `"shipeasy"` en `package.json`. Todas las opciones son opcionales y **las opciones desconocidas o con un tipo incorrecto se rechazan** con un mensaje que nombra la opción. Los flags de la CLI tienen prioridad sobre el archivo.
+
+| Opción | Predeterminado | Descripción |
+| --- | --- | --- |
+| `preid` | `"beta"` | Identificador de prerelease |
+| `packageManager` | `"auto"` | `auto`, `npm` o `pnpm` |
+| `git.commit` | `true` | Hacer commit del lanzamiento |
+| `git.tag` | `true` | Crear un tag anotado |
+| `git.push` | `true` | `git push --follow-tags` (se omite sin remoto) |
+| `git.requireCleanDir` | `true` | Abortar si el árbol de trabajo está sucio |
+| `git.requireBranch` | `false` | Lanzar solo desde esta rama, p. ej. `"main"` |
+| `git.commitMessage` | `"chore(release): v${version}"` | Plantilla del mensaje de commit |
+| `git.tagName` | `"v${version}"` | Plantilla del nombre del tag (también se usa para encontrar el último tag) |
+| `git.tagAnnotation` | `"Release ${version}"` | Plantilla del mensaje del tag |
+| `npm.publish` | `true` | Publicar después del push |
+| `npm.tag` | `false` | dist-tag; `false` = preid para prereleases, `latest` en los demás casos |
+| `npm.access` | `false` | `"public"`, `"restricted"` o `false` |
+| `changelog.*` | ver [Changelog](#changelog) | |
+| `github.release` | `false` | Crear un release de GitHub |
+| `github.draft` | `false` | Crearlo como borrador |
+| `github.releaseName` | `"v${version}"` | Plantilla del título del release |
+| `github.notes` | `"${changelog}"` | Plantilla de las notas del release |
+| `github.tokenEnv` | `"GITHUB_TOKEN"` | Variable de entorno que contiene el token |
+| `github.repo` | `false` | `"owner/name"`, o tomado del remoto git |
+| `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Comandos de shell |
+
+Las plantillas (`commitMessage`, `tagName`, `tagAnnotation`, hooks) pueden usar `${version}`, `${latestVersion}`, `${name}`; los placeholders desconocidos se dejan tal cual.
+
+Ejemplo para un proyecto con pnpm, sin monorepo, que se lanza desde `main` y con un changelog enlazado a GitHub:
+
+```json
+{
+  "packageManager": "pnpm",
+  "git": { "requireBranch": "main" },
+  "npm": { "access": "public" },
+  "changelog": { "commitUrl": "https://github.com/me/repo/commit/${hash}" },
+  "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
+}
+```

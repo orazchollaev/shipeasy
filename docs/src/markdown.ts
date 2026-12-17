@@ -1,5 +1,4 @@
 import { Marked } from 'marked';
-import type { Page } from './pages.ts';
 
 export const slugify = (text: string): string =>
   text
@@ -12,48 +11,54 @@ export const slugify = (text: string): string =>
 const escapeHtml = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Maps every heading id to the page that contains it, so `#some-heading` links work across pages. */
-export function indexHeadings(pages: readonly Page[]): Map<string, string> {
-  const index = new Map<string, string>();
-  for (const page of pages) {
-    let fence = false;
-    for (const line of page.markdown.split('\n')) {
-      if (line.startsWith('```')) fence = !fence;
-      const text = fence ? undefined : /^#{1,3} (.+)$/.exec(line)?.[1];
-      if (text) {
-        const id = slugify(text);
-        if (!index.has(id)) index.set(id, page.slug);
-      }
-    }
+/** Texts of the h1–h3 headings, in order, ignoring code fences. */
+export function headingTexts(markdown: string): string[] {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of markdown.split('\n')) {
+    if (line.startsWith('```')) fence = !fence;
+    const text = fence ? undefined : /^#{1,3} (.+)$/.exec(line)?.[1];
+    if (text) out.push(text);
   }
-  return index;
+  return out;
 }
 
-export function createRenderer(headingToPage: ReadonlyMap<string, string>, currentSlug: string): Marked {
+export interface RenderContext {
+  readonly lang: string;
+  readonly slug: string;
+  /**
+   * Stable (English) id of every h1–h3 heading, by position. Translations keep the same
+   * heading structure, so links such as `#changelog` work in every language.
+   */
+  readonly ids: readonly string[];
+  /** English heading id → page slug, for links between pages. */
+  readonly headingToPage: ReadonlyMap<string, string>;
+  readonly copyLabel: string;
+}
+
+export function render(markdown: string, ctx: RenderContext): string {
+  let position = 0;
   const marked = new Marked({ gfm: true });
   marked.use({
     renderer: {
       heading({ tokens, depth, text }) {
-        const id = slugify(text);
-        const inner = this.parser.parseInline(tokens);
-        return `<h${depth} id="${id}"><a class="anchor" href="#/${currentSlug}/${id}" aria-hidden="true">#</a>${inner}</h${depth}>\n`;
+        const id = depth <= 3 ? (ctx.ids[position++] ?? slugify(text)) : slugify(text);
+        return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
       },
       link({ href, title, tokens }) {
         const inner = this.parser.parseInline(tokens);
         const t = title ? ` title="${escapeHtml(title)}"` : '';
         if (href.startsWith('#')) {
           const id = href.slice(1);
-          const slug = headingToPage.get(id) ?? currentSlug;
-          return `<a href="#/${slug}/${id}"${t}>${inner}</a>`;
+          return `<a href="#/${ctx.lang}/${ctx.headingToPage.get(id) ?? ctx.slug}/${id}"${t}>${inner}</a>`;
         }
         const external = /^https?:\/\//.test(href);
         return `<a href="${escapeHtml(href)}"${t}${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`;
       },
-      code({ text, lang }) {
-        const label = lang ? `<span class="lang">${escapeHtml(lang)}</span>` : '';
-        return `<div class="code">${label}<button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>${escapeHtml(text)}</code></pre></div>\n`;
+      code({ text }) {
+        return `<div class="code"><button class="copy" type="button">${escapeHtml(ctx.copyLabel)}</button><pre><code>${escapeHtml(text)}</code></pre></div>\n`;
       },
     },
   });
-  return marked;
+  return marked.parse(markdown) as string;
 }

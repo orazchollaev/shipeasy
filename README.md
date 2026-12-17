@@ -382,7 +382,7 @@ docs/         the documentation site (Vite, deployed on Vercel; never published 
 
 ## Documentation site
 
-The docs live in [`docs/`](./docs) as a small Vite app (its own `package.json`, markdown pages in `docs/content/`). It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist), so `docs/` never reaches `node_modules` of your users — check with `npm pack --dry-run`.
+The docs live in [`docs/`](./docs) as a small, minimal Vite app (its own `package.json`) with a light/dark switch and five languages: English, Türkçe, Русский, Español and Deutsch. Pages are plain markdown in `docs/content/<lang>/`; a page missing in a language falls back to English, and every translation must keep the same heading structure as the English file (heading ids are taken from it, so `#anchor` links work in all languages). It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist), so `docs/` never reaches `node_modules` of your users — check with `npm pack --dry-run`.
 
 ```sh
 npm run docs:dev     # http://localhost:5173
