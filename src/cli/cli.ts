@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import type { ConfigInput } from './config.ts';
-import { ShipeasyError } from './errors.ts';
-import { createLogger, type Logger } from './logger.ts';
-import { init } from './init.ts';
-import { release } from './release.ts';
+import type { ConfigInput } from '../config/config.ts';
+import { ShipeasyError } from '../core/errors.ts';
+import { createLogger, type Logger } from '../system/logger.ts';
+import { init } from '../commands/init.ts';
+import { release } from '../commands/release.ts';
 
 const HELP = `shipeasy - release automation for npm packages
 
@@ -34,7 +34,7 @@ Options
 `;
 
 function ownVersion(): string {
-  const url = new URL('../package.json', import.meta.url);
+  const url = new URL('../../package.json', import.meta.url);
   return (JSON.parse(readFileSync(url, 'utf8')) as { version: string }).version;
 }
 

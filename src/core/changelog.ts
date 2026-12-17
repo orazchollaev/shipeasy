@@ -1,4 +1,4 @@
-import type { ChangelogConfig } from './config.ts';
+import type { ChangelogConfig } from '../config/config.ts';
 import type { Commit } from './conventional.ts';
 import { render } from './template.ts';
 

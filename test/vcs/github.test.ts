@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createGithubRelease, newReleaseUrl, parseGithubRepo } from '../src/github.ts';
+import { createGithubRelease, newReleaseUrl, parseGithubRepo } from '../../src/vcs/github.ts';
 
 describe('parseGithubRepo', () => {
   it('understands the usual remote formats', () => {

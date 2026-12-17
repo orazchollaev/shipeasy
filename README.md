@@ -366,21 +366,19 @@ Check out with full history and tags (`fetch-depth: 0`) so `auto` can see the co
 
 ## Project layout
 
-| Module | Responsibility |
-| --- | --- |
-| `semver.ts` | parse / compare / increment |
-| `conventional.ts` | commit parsing, bump recommendation |
-| `changelog.ts` | render and insert changelog sections |
-| `config.ts` | defaults, validation, layering, loading |
-| `browser.ts` | Opens a URL in the default browser |
-| `github.ts` | GitHub repo parsing and release creation (REST API) |
-| `init.ts` | `shipeasy init`: derives a starter config |
-| `pm.ts` | npm / pnpm detection and publish command |
-| `exec.ts` | process runner; writes are skipped in dry-run |
-| `git.ts`, `pkg.ts` | git operations, package.json / lockfile edits |
-| `version.ts` | decides the next version |
-| `release.ts` | the pipeline |
-| `cli.ts`, `bin.ts` | argument parsing and entry point |
+```
+src/
+  cli/        cli.ts, bin.ts          argument parsing and the executable entry point
+  commands/   release.ts, init.ts     the release pipeline and `shipeasy init`
+  config/     config.ts               defaults, validation, layering, loading
+  core/       pure logic, no I/O      semver, conventional, changelog, version, template, errors
+  package/    pkg.ts, pm.ts           package.json / lockfile edits, npm vs pnpm
+  system/     exec, logger, browser   process runner (writes skipped in dry-run), logging, opening URLs
+  vcs/        git.ts, github.ts       git operations, GitHub repo parsing and release API
+  index.ts                            public API
+test/         mirrors src/ (node:test, includes integration tests on real temporary git repos)
+docs/         the documentation site (Vite, deployed on Vercel; never published to npm)
+```
 
 ## Development
 

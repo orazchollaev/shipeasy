@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { DEFAULT_CONFIG, loadConfig, parseConfig, resolveConfig } from '../src/config.ts';
-import { render } from '../src/template.ts';
+import { DEFAULT_CONFIG, loadConfig, parseConfig, resolveConfig } from '../../src/config/config.ts';
+import { render } from '../../src/core/template.ts';
 
 describe('config', () => {
   it('returns defaults without layers and never mutates them', () => {

@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { ShipeasyError } from './errors.ts';
+import { ShipeasyError } from '../core/errors.ts';
 import type { Logger } from './logger.ts';
 
 /**

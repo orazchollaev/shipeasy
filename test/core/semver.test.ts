@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { compare, gt, increment, isReleaseType, isValid, parse } from '../src/semver.ts';
+import { compare, gt, increment, isReleaseType, isValid, parse } from '../../src/core/semver.ts';
 
 describe('semver.parse', () => {
   it('parses plain and prerelease versions', () => {

@@ -1,20 +1,20 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { insertSection, renderSection } from './changelog.ts';
-import { loadConfig, resolveConfig, type ConfigInput, type ShipeasyConfig } from './config.ts';
-import { parseCommits } from './conventional.ts';
-import { ShipeasyError } from './errors.ts';
-import { createExecutor, type Executor } from './exec.ts';
-import * as git from './git.ts';
-import { openUrl } from './browser.ts';
-import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from './github.ts';
-import { createLogger, type Logger } from './logger.ts';
-import { detectPackageManager, publishCommand } from './pm.ts';
-import { parse } from './semver.ts';
-import { readPackage, setLockVersion, setVersion } from './pkg.ts';
-import { render } from './template.ts';
-import { resolveVersion } from './version.ts';
+import { insertSection, renderSection } from '../core/changelog.ts';
+import { loadConfig, resolveConfig, type ConfigInput, type ShipeasyConfig } from '../config/config.ts';
+import { parseCommits } from '../core/conventional.ts';
+import { ShipeasyError } from '../core/errors.ts';
+import { createExecutor, type Executor } from '../system/exec.ts';
+import * as git from '../vcs/git.ts';
+import { openUrl } from '../system/browser.ts';
+import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from '../vcs/github.ts';
+import { createLogger, type Logger } from '../system/logger.ts';
+import { detectPackageManager, publishCommand } from '../package/pm.ts';
+import { parse } from '../core/semver.ts';
+import { readPackage, setLockVersion, setVersion } from '../package/pkg.ts';
+import { render } from '../core/template.ts';
+import { resolveVersion } from '../core/version.ts';
 
 export interface ReleaseOptions {
   cwd?: string;

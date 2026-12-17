@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parsePackage, setLockVersion, setVersion } from '../src/pkg.ts';
-import { resolveVersion } from '../src/version.ts';
-import { parseCommits } from '../src/conventional.ts';
+import { parsePackage, setLockVersion, setVersion } from '../../src/package/pkg.ts';
+import { resolveVersion } from '../../src/core/version.ts';
+import { parseCommits } from '../../src/core/conventional.ts';
 
 describe('pkg', () => {
   it('validates package.json', () => {

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { ShipeasyError } from './errors.ts';
+import { ShipeasyError } from '../core/errors.ts';
 
 export interface GitConfig {
   commit: boolean;

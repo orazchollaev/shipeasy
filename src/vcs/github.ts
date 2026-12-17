@@ -1,4 +1,4 @@
-import { ShipeasyError } from './errors.ts';
+import { ShipeasyError } from '../core/errors.ts';
 
 export interface GithubRepo {
   readonly owner: string;

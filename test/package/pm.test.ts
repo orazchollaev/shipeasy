@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { detectPackageManager, publishCommand } from '../src/pm.ts';
+import { detectPackageManager, publishCommand } from '../../src/package/pm.ts';
 
 describe('package manager', () => {
   it('detects from config, packageManager field, lockfile, else npm', async () => {

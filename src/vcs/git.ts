@@ -1,5 +1,5 @@
-import type { RawCommit } from './conventional.ts';
-import type { Executor } from './exec.ts';
+import type { RawCommit } from '../core/conventional.ts';
+import type { Executor } from '../system/exec.ts';
 
 const git = (exec: Executor, ...args: string[]): Promise<string> => exec.read('git', args);
 

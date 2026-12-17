@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ShipeasyError } from './errors.ts';
-import { isValid } from './semver.ts';
+import { ShipeasyError } from '../core/errors.ts';
+import { isValid } from '../core/semver.ts';
 
 export interface PackageInfo {
   readonly name: string;

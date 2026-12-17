@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { insertSection, renderSection } from '../src/changelog.ts';
-import { DEFAULT_CONFIG, resolveConfig } from '../src/config.ts';
-import { parseCommit, parseCommits, recommendBump } from '../src/conventional.ts';
+import { insertSection, renderSection } from '../../src/core/changelog.ts';
+import { DEFAULT_CONFIG, resolveConfig } from '../../src/config/config.ts';
+import { parseCommit, parseCommits, recommendBump } from '../../src/core/conventional.ts';
 
 const raw = (subject: string, body = '', hash = 'abcdef1234567') => ({ hash, subject, body });
 

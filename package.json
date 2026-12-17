@@ -21,7 +21,7 @@
   },
   "type": "module",
   "bin": {
-    "shipeasy": "dist/bin.js"
+    "shipeasy": "dist/cli/bin.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -45,8 +45,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
-    "release": "npm run build && node dist/bin.js",
-    "release:dry": "npm run build && node dist/bin.js --dry-run",
+    "release": "npm run build && node dist/cli/bin.js",
+    "release:dry": "npm run build && node dist/cli/bin.js --dry-run",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {

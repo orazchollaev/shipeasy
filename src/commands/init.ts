@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ConfigInput } from './config.ts';
-import { ShipeasyError } from './errors.ts';
-import { createExecutor, type Executor } from './exec.ts';
-import { currentBranch, isGitRepo, remoteUrl } from './git.ts';
-import { parseGithubRepo } from './github.ts';
-import { createLogger, type Logger } from './logger.ts';
-import { detectPackageManager, type PackageManager } from './pm.ts';
-import { readPackage } from './pkg.ts';
+import type { ConfigInput } from '../config/config.ts';
+import { ShipeasyError } from '../core/errors.ts';
+import { createExecutor, type Executor } from '../system/exec.ts';
+import { currentBranch, isGitRepo, remoteUrl } from '../vcs/git.ts';
+import { parseGithubRepo } from '../vcs/github.ts';
+import { createLogger, type Logger } from '../system/logger.ts';
+import { detectPackageManager, type PackageManager } from '../package/pm.ts';
+import { readPackage } from '../package/pkg.ts';
 
 export const CONFIG_FILE = '.shipeasy.json';
 

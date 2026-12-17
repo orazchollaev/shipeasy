@@ -4,10 +4,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { run } from '../src/cli.ts';
-import { parseConfig } from '../src/config.ts';
-import { buildInitConfig, init } from '../src/init.ts';
-import { createLogger } from '../src/logger.ts';
+import { run } from '../../src/cli/cli.ts';
+import { parseConfig } from '../../src/config/config.ts';
+import { buildInitConfig, init } from '../../src/commands/init.ts';
+import { createLogger } from '../../src/system/logger.ts';
 
 const logger = createLogger({ color: false, write: () => {} });
 
