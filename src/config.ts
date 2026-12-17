@@ -27,6 +27,11 @@ export interface GithubConfig {
   draft: boolean;
   /** Release title template. */
   releaseName: string;
+  /**
+   * Template of the release notes (the body). Variables: changelog (this version's changelog
+   * section without its heading), version, name, date, tagName, previousTag, compareUrl.
+   */
+  notes: string;
   /** Environment variable holding the token (GH_TOKEN and the `gh` CLI are fallbacks). */
   tokenEnv: string;
   /** "owner/name"; `false` = taken from the git remote. */
@@ -118,7 +123,7 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     showHash: true,
     commitUrl: false,
   },
-  github: { release: false, draft: false, releaseName: 'v${version}', tokenEnv: 'GITHUB_TOKEN', repo: false },
+  github: { release: false, draft: false, releaseName: 'v${version}', notes: '${changelog}', tokenEnv: 'GITHUB_TOKEN', repo: false },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -186,6 +191,7 @@ const SCHEMA: Schema = {
         release: bool,
         draft: bool,
         releaseName: str,
+        notes: str,
         tokenEnv: str,
         repo: { type: 'stringOrFalse' },
       },

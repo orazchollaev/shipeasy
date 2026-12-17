@@ -242,7 +242,16 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   let githubReleaseVia: 'api' | 'browser' | undefined;
   if (config.github.release) {
     const name = render(config.github.releaseName, vars);
-    const body = (changelog ?? '').split('\n').slice(1).join('\n').trim();
+    const body = render(config.github.notes, {
+      ...vars,
+      changelog: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
+      date: isoDate(now()),
+      tagName,
+      previousTag: latestTag ?? render(config.git.tagName, { version: pkg.version }),
+      compareUrl: ghRepo
+        ? `https://github.com/${ghRepo.owner}/${ghRepo.repo}/compare/${latestTag ?? render(config.git.tagName, { version: pkg.version })}...${tagName}`
+        : '',
+    }).trim();
     if (dryRun || !ghRepo) {
       logger.dry(`${ghToken ? 'create' : 'open in browser'} GitHub release "${name}" for tag ${tagName}`);
     } else if (!ghToken) {

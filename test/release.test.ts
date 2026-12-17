@@ -176,6 +176,24 @@ describe('release (real git repo)', () => {
       assert.equal(git('tag', '--list', 'v1.1.0'), 'v1.1.0'); // the release itself still happened
     });
 
+    it('renders the release notes from their own template', async () => {
+      await release({
+        cwd: dir, logger, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch,
+        config: {
+          ...base,
+          github: {
+            ...base.github,
+            releaseName: '${name} ${version}',
+            notes: '## What is new in ${version}\n\n${changelog}\n\nFull diff: ${compareUrl}',
+          },
+        },
+      });
+      assert.equal(calls[0]?.body['name'], 'demo 1.1.0');
+      const notes = String(calls[0]?.body['body']);
+      assert.match(notes, /^## What is new in 1\.1\.0\n\n### Features/);
+      assert.match(notes, /Full diff: https:\/\/github\.com\/me\/demo\/compare\/v1\.0\.0\.\.\.v1\.1\.0$/);
+    });
+
     it('does not open a browser in a dry run', async () => {
       const opened: string[] = [];
       await release({ cwd: dir, logger, dryRun: true, config: base, env: {}, openUrl: (u) => { opened.push(u); return Promise.resolve(true); } });

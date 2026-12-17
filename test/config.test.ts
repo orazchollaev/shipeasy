@@ -45,6 +45,11 @@ describe('config', () => {
     );
   });
 
+  it('validates github options', () => {
+    assert.throws(() => parseConfig({ github: { notes: 1 } }, 't'), /"github.notes"/);
+    assert.deepEqual(parseConfig({ github: { notes: '${changelog}', repo: 'a/b' } }, 't'), { github: { notes: '${changelog}', repo: 'a/b' } });
+  });
+
   it('loads .shipeasy.json, then package.json "shipeasy", else {}', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'shipeasy-cfg-'));
     try {
