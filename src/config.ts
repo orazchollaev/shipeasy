@@ -1,0 +1,227 @@
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { ShipeasyError } from './errors.ts';
+
+export interface GitConfig {
+  commit: boolean;
+  tag: boolean;
+  push: boolean;
+  requireCleanDir: boolean;
+  /** Only allow releasing from this branch; `false` disables the check. */
+  requireBranch: string | false;
+  commitMessage: string;
+  tagName: string;
+  tagAnnotation: string;
+}
+
+export interface NpmConfig {
+  publish: boolean;
+  /** npm dist-tag. `false` = derive from the prerelease id (or `latest`). */
+  tag: string | false;
+  access: 'public' | 'restricted' | false;
+}
+
+export interface ChangelogConfig {
+  enabled: boolean;
+  file: string;
+}
+
+export interface HooksConfig {
+  /** Shell commands run before any file is changed. */
+  beforeBump: string[];
+  /** Run after package.json and the changelog were written, before the commit. */
+  afterBump: string[];
+  afterRelease: string[];
+}
+
+export interface ShipeasyConfig {
+  preid: string;
+  git: GitConfig;
+  npm: NpmConfig;
+  changelog: ChangelogConfig;
+  hooks: HooksConfig;
+}
+
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends readonly unknown[]
+    ? T[K]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K];
+};
+
+export type ConfigInput = DeepPartial<ShipeasyConfig>;
+
+export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
+  preid: 'beta',
+  git: {
+    commit: true,
+    tag: true,
+    push: true,
+    requireCleanDir: true,
+    requireBranch: false,
+    commitMessage: 'chore(release): v${version}',
+    tagName: 'v${version}',
+    tagAnnotation: 'Release ${version}',
+  },
+  npm: { publish: true, tag: false, access: false },
+  changelog: { enabled: true, file: 'CHANGELOG.md' },
+  hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
+};
+
+// ---------------------------------------------------------------------------
+// Runtime validation of untrusted JSON (the one place types are asserted)
+// ---------------------------------------------------------------------------
+
+type Schema =
+  | { readonly type: 'boolean' }
+  | { readonly type: 'string' }
+  | { readonly type: 'strings' }
+  | { readonly type: 'stringOrFalse' }
+  | { readonly type: 'oneOfOrFalse'; readonly values: readonly string[] }
+  | { readonly type: 'object'; readonly fields: Readonly<Record<string, Schema>> };
+
+const bool: Schema = { type: 'boolean' };
+const str: Schema = { type: 'string' };
+const strings: Schema = { type: 'strings' };
+
+const SCHEMA: Schema = {
+  type: 'object',
+  fields: {
+    preid: str,
+    git: {
+      type: 'object',
+      fields: {
+        commit: bool,
+        tag: bool,
+        push: bool,
+        requireCleanDir: bool,
+        requireBranch: { type: 'stringOrFalse' },
+        commitMessage: str,
+        tagName: str,
+        tagAnnotation: str,
+      },
+    },
+    npm: {
+      type: 'object',
+      fields: {
+        publish: bool,
+        tag: { type: 'stringOrFalse' },
+        access: { type: 'oneOfOrFalse', values: ['public', 'restricted'] },
+      },
+    },
+    changelog: { type: 'object', fields: { enabled: bool, file: str } },
+    hooks: {
+      type: 'object',
+      fields: { beforeBump: strings, afterBump: strings, afterRelease: strings },
+    },
+  },
+};
+
+function check(schema: Schema, value: unknown, path: string, source: string): void {
+  const fail = (expected: string): never => {
+    throw new ShipeasyError(`Invalid config in ${source}: "${path}" must be ${expected}.`);
+  };
+  switch (schema.type) {
+    case 'boolean':
+      if (typeof value !== 'boolean') fail('a boolean');
+      return;
+    case 'string':
+      if (typeof value !== 'string' || value === '') fail('a non-empty string');
+      return;
+    case 'strings':
+      if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
+        fail('an array of strings');
+      }
+      return;
+    case 'stringOrFalse':
+      if (value !== false && (typeof value !== 'string' || value === '')) {
+        fail('a non-empty string or false');
+      }
+      return;
+    case 'oneOfOrFalse':
+      if (value !== false && !(typeof value === 'string' && schema.values.includes(value))) {
+        fail(`one of ${schema.values.map((v) => `"${v}"`).join(', ')} or false`);
+      }
+      return;
+    case 'object': {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) fail('an object');
+      for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        const childSchema = schema.fields[key];
+        const childPath = path ? `${path}.${key}` : key;
+        if (!childSchema) {
+          throw new ShipeasyError(`Invalid config in ${source}: unknown option "${childPath}".`);
+        }
+        check(childSchema, child, childPath, source);
+      }
+    }
+  }
+}
+
+/** Validates arbitrary JSON and narrows it to {@link ConfigInput}. */
+export function parseConfig(input: unknown, source: string): ConfigInput {
+  check(SCHEMA, input, '', source);
+  return input as ConfigInput;
+}
+
+// ---------------------------------------------------------------------------
+// Merging and loading
+// ---------------------------------------------------------------------------
+
+type Json = Record<string, unknown>;
+const isPlainObject = (v: unknown): v is Json =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function mergeInto(target: Json, patch: Json): Json {
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    const current = target[key];
+    target[key] =
+      isPlainObject(value) && isPlainObject(current)
+        ? mergeInto({ ...current }, value)
+        : Array.isArray(value)
+          ? [...value]
+          : value;
+  }
+  return target;
+}
+
+/** Layers partial configs over the defaults; later layers win. Arrays are replaced, not concatenated. */
+export function resolveConfig(...layers: readonly ConfigInput[]): ShipeasyConfig {
+  const base = structuredClone(DEFAULT_CONFIG) as unknown as Json;
+  for (const layer of layers) mergeInto(base, layer as Json);
+  return base as unknown as ShipeasyConfig;
+}
+
+async function readJson(path: string): Promise<unknown | undefined> {
+  let text: string;
+  try {
+    text = await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new ShipeasyError(`Could not parse ${path}: ${(error as Error).message}`);
+  }
+}
+
+/** Reads `--config <file>`, else `.shipeasy.json`, else the `"shipeasy"` key of package.json. */
+export async function loadConfig(cwd: string, explicitPath?: string): Promise<ConfigInput> {
+  if (explicitPath) {
+    const path = resolve(cwd, explicitPath);
+    const json = await readJson(path);
+    if (json === undefined) throw new ShipeasyError(`Config file not found: ${path}`);
+    return parseConfig(json, explicitPath);
+  }
+  const rc = await readJson(join(cwd, '.shipeasy.json'));
+  if (rc !== undefined) return parseConfig(rc, '.shipeasy.json');
+
+  const pkg = await readJson(join(cwd, 'package.json'));
+  if (isPlainObject(pkg) && pkg['shipeasy'] !== undefined) {
+    return parseConfig(pkg['shipeasy'], 'package.json "shipeasy"');
+  }
+  return {};
+}

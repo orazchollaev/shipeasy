@@ -1,0 +1,36 @@
+{
+  "name": "shipeasy",
+  "version": "0.1.0",
+  "description": "Zero-dependency, type-safe release automation: bump, changelog, git tag, push and npm publish in one command.",
+  "keywords": ["release", "semver", "changelog", "conventional-commits", "publish", "cli"],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "shipeasy": "dist/bin.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "release": "npm run build && node dist/bin.js",
+    "release:dry": "npm run build && node dist/bin.js --dry-run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

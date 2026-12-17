@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
+import { parseArgs } from 'node:util';
+import type { ConfigInput } from './config.ts';
+import { ShipeasyError } from './errors.ts';
+import { createLogger, type Logger } from './logger.ts';
+import { release } from './release.ts';
+
+const HELP = `shipeasy - release automation for npm packages
+
+Usage
+  shipeasy [increment] [options]
+
+  increment   major | minor | patch | premajor | preminor | prepatch | prerelease
+              | an explicit version (1.2.3) | auto (default: from conventional commits)
+
+Options
+  -d, --dry-run        Show what would happen without changing anything
+  -y, --yes, --ci      Do not ask for confirmation
+      --preid <id>     Prerelease identifier (default: beta)
+      --tag <tag>      npm dist-tag to publish under
+  -c, --config <file>  Config file (default: .shipeasy.json or package.json "shipeasy")
+      --no-git         Skip git commit, tag and push
+      --no-push        Skip git push
+      --no-npm         Skip npm publish
+      --no-changelog   Do not update the changelog
+      --verbose        Print every command that is run
+  -v, --version        Print the shipeasy version
+  -h, --help           Show this help
+`;
+
+function ownVersion(): string {
+  const url = new URL('../package.json', import.meta.url);
+  return (JSON.parse(readFileSync(url, 'utf8')) as { version: string }).version;
+}
+
+async function askYesNo(question: string): Promise<boolean> {
+  if (!process.stdin.isTTY) {
+    throw new ShipeasyError('Not an interactive terminal; pass --yes to release without confirmation.');
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return /^y(es)?$/i.test((await rl.question(`${question} (y/N) `)).trim());
+  } finally {
+    rl.close();
+  }
+}
+
+export interface CliIo {
+  logger?: Logger;
+  confirm?: (question: string) => Promise<boolean>;
+  cwd?: string;
+}
+
+/** Runs the CLI and returns the process exit code. */
+export async function run(argv: readonly string[], io: CliIo = {}): Promise<number> {
+  let logger = io.logger ?? createLogger();
+  try {
+    const { values, positionals } = parseArgs({
+      args: [...argv],
+      allowPositionals: true,
+      allowNegative: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        version: { type: 'boolean', short: 'v' },
+        'dry-run': { type: 'boolean', short: 'd' },
+        yes: { type: 'boolean', short: 'y' },
+        ci: { type: 'boolean' },
+        preid: { type: 'string' },
+        tag: { type: 'string' },
+        config: { type: 'string', short: 'c' },
+        git: { type: 'boolean' },
+        push: { type: 'boolean' },
+        npm: { type: 'boolean' },
+        changelog: { type: 'boolean' },
+        verbose: { type: 'boolean' },
+      },
+    });
+
+    if (values.help) {
+      logger.info(HELP);
+      return 0;
+    }
+    if (values.version) {
+      logger.info(ownVersion());
+      return 0;
+    }
+    if (positionals.length > 1) {
+      throw new ShipeasyError(`Expected at most one increment, got: ${positionals.join(' ')}`);
+    }
+    if (values.verbose && !io.logger) logger = createLogger({ verbose: true });
+
+    const overrides: ConfigInput = {
+      ...(values.preid !== undefined && { preid: values.preid }),
+      git: {
+        ...(values.git === false && { commit: false, tag: false, push: false }),
+        ...(values.push === false && { push: false }),
+      },
+      npm: {
+        ...(values.npm === false && { publish: false }),
+        ...(values.tag !== undefined && { tag: values.tag }),
+      },
+      ...(values.changelog === false && { changelog: { enabled: false } }),
+    };
+    const dryRun = values['dry-run'] ?? false;
+    const skipConfirm = dryRun || values.yes === true || values.ci === true;
+
+    await release({
+      cwd: io.cwd ?? process.cwd(),
+      dryRun,
+      logger,
+      config: overrides,
+      ...(positionals[0] !== undefined && { increment: positionals[0] }),
+      ...(values.config !== undefined && { configPath: values.config }),
+      ...(!skipConfirm && { confirm: io.confirm ?? askYesNo }),
+    });
+    return 0;
+  } catch (error) {
+    if (error instanceof ShipeasyError) {
+      logger.error(error.message);
+      return error.exitCode;
+    }
+    logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    return 1;
+  }
+}

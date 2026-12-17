@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import { run } from '../src/cli.ts';
+import { createExecutor, type Executor } from '../src/exec.ts';
+import { createLogger } from '../src/logger.ts';
+import { release } from '../src/release.ts';
+
+const lines: string[] = [];
+const logger = createLogger({ color: false, write: (l) => void lines.push(l) });
+
+let dir = '';
+const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+const commit = (msg: string) => git('commit', '--allow-empty', '-m', msg);
+
+/** Real git, but npm calls are recorded instead of executed. */
+function recordingExecutor(dryRun = false) {
+  const npmCalls: string[][] = [];
+  const real = createExecutor({ cwd: dir, dryRun, logger });
+  const executor: Executor = {
+    ...real,
+    write(file, args) {
+      if (file === 'npm') {
+        npmCalls.push([...args]);
+        return Promise.resolve('');
+      }
+      return real.write(file, args);
+    },
+  };
+  return { executor, npmCalls };
+}
+
+beforeEach(async () => {
+  lines.length = 0;
+  dir = await mkdtemp(join(tmpdir(), 'shipeasy-rel-'));
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'tag.gpgsign', 'false');
+  await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }, null, 2) + '\n');
+  git('add', '.');
+  commit('chore: init');
+  git('tag', 'v1.0.0');
+  commit('feat(core): add widgets');
+  commit('fix: handle nulls');
+});
+
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe('release (real git repo)', () => {
+  it('bumps, writes the changelog, commits, tags and publishes', async () => {
+    const { executor, npmCalls } = recordingExecutor();
+    const result = await release({
+      cwd: dir,
+      logger,
+      executor,
+      config: { git: { push: false }, npm: { access: 'public' } },
+      now: () => new Date('2026-03-04T00:00:00Z'),
+    });
+
+    assert.equal(result.version, '1.1.0'); // feat → minor
+    assert.equal(result.tagName, 'v1.1.0');
+    assert.equal(JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version, '1.1.0');
+
+    const changelog = await readFile(join(dir, 'CHANGELOG.md'), 'utf8');
+    assert.match(changelog, /^# Changelog\n\n## 1\.1\.0 \(2026-03-04\)/);
+    assert.match(changelog, /\*\*core:\*\* add widgets/);
+    assert.match(changelog, /handle nulls/);
+
+    assert.equal(git('log', '-1', '--format=%s'), 'chore(release): v1.1.0');
+    assert.equal(git('tag', '--list', 'v1.1.0'), 'v1.1.0');
+    assert.equal(git('status', '--porcelain'), '');
+    assert.deepEqual(npmCalls, [['publish', '--access', 'public']]);
+  });
+
+  it('dry-run changes nothing', async () => {
+    const before = git('rev-parse', 'HEAD');
+    const { executor, npmCalls } = recordingExecutor(true);
+    const result = await release({ cwd: dir, logger, executor, dryRun: true, increment: 'major' });
+
+    assert.equal(result.version, '2.0.0');
+    assert.equal(JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version, '1.0.0');
+    assert.equal(git('rev-parse', 'HEAD'), before);
+    assert.equal(git('tag', '--list', 'v2.0.0'), '');
+    assert.deepEqual(npmCalls, [['publish']]); // recorded by the test double, never executed
+    assert.ok(lines.some((l) => l.includes('[dry-run]')));
+  });
+
+  it('refuses a dirty working directory', async () => {
+    await writeFile(join(dir, 'dirty.txt'), 'x');
+    await assert.rejects(release({ cwd: dir, logger, config: { npm: { publish: false } } }), /not clean/);
+  });
+
+  it('refuses when nothing changed since the last tag', async () => {
+    git('tag', '-d', 'v1.0.0');
+    commit('chore: nothing');
+    git('tag', 'v1.0.0');
+    await assert.rejects(release({ cwd: dir, logger, config: { npm: { publish: false } } }), /Nothing to release/);
+  });
+
+  it('refuses an existing tag', async () => {
+    git('tag', 'v1.0.1');
+    await assert.rejects(
+      release({ cwd: dir, logger, increment: 'patch', config: { npm: { publish: false } } }),
+      /already exists/,
+    );
+  });
+
+  it('enforces requireBranch', async () => {
+    await assert.rejects(
+      release({ cwd: dir, logger, config: { git: { requireBranch: 'release' }, npm: { publish: false } } }),
+      /must be made from "release"/,
+    );
+  });
+
+  it('publishes prereleases under their preid dist-tag and runs hooks', async () => {
+    const { executor, npmCalls } = recordingExecutor();
+    const marker = join(dir, 'hook.txt');
+    const result = await release({
+      cwd: dir,
+      logger,
+      executor,
+      increment: 'prerelease',
+      config: {
+        git: { push: false, commit: false, tag: false, requireCleanDir: false },
+        changelog: { enabled: false },
+        hooks: { beforeBump: [`node -e "require('fs').writeFileSync('hook.txt','v\${version}')"`] },
+      },
+    });
+    assert.equal(result.version, '1.0.1-beta.0');
+    assert.deepEqual(npmCalls, [['publish', '--tag', 'beta']]);
+    assert.equal(await readFile(marker, 'utf8'), 'v1.0.1-beta.0');
+  });
+
+  it('aborts when the confirmation is declined', async () => {
+    await assert.rejects(
+      release({ cwd: dir, logger, confirm: () => Promise.resolve(false), config: { npm: { publish: false } } }),
+      /aborted/,
+    );
+    assert.equal(git('tag', '--list', 'v1.1.0'), '');
+  });
+});
+
+describe('cli', () => {
+  it('prints help and version', async () => {
+    assert.equal(await run(['--help'], { logger }), 0);
+    assert.equal(await run(['--version'], { logger }), 0);
+    assert.ok(lines.some((l) => l.includes('Usage')));
+    assert.ok(lines.some((l) => /^\d+\.\d+\.\d+/.test(l)));
+  });
+
+  it('maps flags and returns exit codes', async () => {
+    assert.equal(await run(['--dry-run', '--no-npm', '--no-push'], { logger, cwd: dir }), 0);
+    assert.equal(await run(['bogus', '--dry-run'], { logger, cwd: dir }), 1);
+    assert.equal(await run(['a', 'b'], { logger, cwd: dir }), 1);
+    assert.equal(await run(['--unknown-flag'], { logger, cwd: dir }), 1);
+    assert.equal(await run(['--yes', '--no-npm', '--no-push', '--no-changelog', 'patch'], { logger, cwd: dir }), 0);
+    assert.equal(git('tag', '--list', 'v1.0.1'), 'v1.0.1');
+  });
+});

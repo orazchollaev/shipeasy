@@ -1,0 +1,7 @@
+{
+  "npm": { "access": "public" },
+  "hooks": {
+    "beforeBump": ["npm run typecheck", "npm test"],
+    "afterBump": ["npm run build"]
+  }
+}
