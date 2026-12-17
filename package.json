@@ -1,6 +1,6 @@
 {
   "name": "shipeasy",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Zero-dependency, type-safe release automation: bump, changelog, git tag, push and npm publish in one command.",
   "keywords": [
     "release",

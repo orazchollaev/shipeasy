@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (2026-12-17)
+
+### Features
+
+- **github:** separate release notes template (github.notes) (df0a138)
+- **init:** add `shipeasy init` to create .shipeasy.json (063b6f9)
+
+### Refactoring
+
+- split src and tests into modular folders (95aed00)
+
+### Documentation
+
+- add Vite documentation site (deployable on Vercel, excluded from the npm package) (887fc3b)
+- document init and the release notes template (163ea79)
+
 ## 0.1.1 (2026-12-17)
 
 ### Features
