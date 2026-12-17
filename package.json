@@ -1,8 +1,15 @@
 {
   "name": "shipeasy",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Zero-dependency, type-safe release automation: bump, changelog, git tag, push and npm publish in one command.",
-  "keywords": ["release", "semver", "changelog", "conventional-commits", "publish", "cli"],
+  "keywords": [
+    "release",
+    "semver",
+    "changelog",
+    "conventional-commits",
+    "publish",
+    "cli"
+  ],
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -17,7 +24,12 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "README.tr.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "README.tr.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
