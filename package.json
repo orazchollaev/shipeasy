@@ -14,7 +14,7 @@
     "monorepo"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/shiftfndev-stack/shipeasy#readme",
+  "homepage": "https://shipeasy.web.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shiftfndev-stack/shipeasy.git"
