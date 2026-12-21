@@ -44,15 +44,16 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
-    "release": "npm run build && node dist/cli/bin.js",
-    "release:dry": "npm run build && node dist/cli/bin.js --dry-run",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "docs:dev": "npm --prefix docs run dev",
-    "docs:build": "npm --prefix docs run build",
+    "release": "pnpm build && node dist/cli/bin.js",
+    "release:dry": "pnpm build && node dist/cli/bin.js --dry-run",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",
+    "docs:dev": "pnpm --dir docs dev",
+    "docs:build": "pnpm --dir docs build",
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

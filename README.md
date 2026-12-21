@@ -426,7 +426,7 @@ npm run docs:build   # static site in docs/dist
 Development needs Node ≥ 22.18 (tests run TypeScript natively); the published package runs on Node ≥ 20.
 
 ```sh
-pnpm install     # or npm install
+pnpm install
 pnpm test        # node:test, includes integration tests against real temporary git repos
 pnpm typecheck
 pnpm build
