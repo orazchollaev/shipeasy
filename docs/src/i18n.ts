@@ -57,7 +57,7 @@ export const STRINGS: Readonly<Record<Lang, Strings>> = {
     groups: { start: 'Getting started', guides: 'Guides', reference: 'Reference' },
     hero: {
       title: 'Release in one command',
-      text: 'Zero-dependency, type-safe release automation for npm and pnpm: bump, changelog, git tag, push and publish.',
+      text: 'Zero-dependency, type-safe release automation for npm, pnpm and Go: bump, changelog, git tag, push and publish.',
       start: 'Get started',
       features: [
         { title: 'Conventional commits', text: 'The next version and the changelog come straight from your commit history.' },
@@ -180,7 +180,7 @@ export const STRINGS: Readonly<Record<Lang, Strings>> = {
 /** Sidebar groups: which page slugs belong to which section. */
 export const GROUPS: readonly { readonly key: keyof Strings['groups']; readonly slugs: readonly string[] }[] = [
   { key: 'start', slugs: ['index', 'how-it-works', 'init'] },
-  { key: 'guides', slugs: ['changelog', 'github-releases', 'monorepos', 'package-managers', 'hooks'] },
+  { key: 'guides', slugs: ['changelog', 'github-releases', 'monorepos', 'go', 'package-managers', 'hooks'] },
   { key: 'reference', slugs: ['cli', 'configuration', 'api'] },
 ];
 

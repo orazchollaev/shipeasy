@@ -5,6 +5,7 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | Seçenek | Varsayılan | Açıklama |
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease tanımlayıcısı |
+| `ecosystem` | `"auto"` | `auto`, `npm` veya `go` (`auto`: sürümlü `package.json` → npm, yoksa `go.mod` → Go) |
 | `packageManager` | `"auto"` | `auto`, `npm` veya `pnpm` |
 | `git.commit` | `true` | Sürümü commit'le |
 | `git.tag` | `true` | Açıklamalı bir tag oluştur |
@@ -24,6 +25,7 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | `github.notes` | `"${changelog}"` | Release notları şablonu |
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Token'ı tutan ortam değişkeni |
 | `github.repo` | `false` | `"owner/name"`, ya da git remote'tan |
+| `go.warmProxy` | `true` | Tag push edildikten sonra Go modül proxy'sinden iste |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell komutları |
 
 Şablonlar (`commitMessage`, `tagName`, `tagAnnotation`, hook'lar) `${version}`, `${latestVersion}`, `${name}` değişkenlerini kullanabilir; bilinmeyen yer tutucular yazıldığı gibi bırakılır.

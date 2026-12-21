@@ -5,6 +5,7 @@
 | Опция | По умолчанию | Описание |
 | --- | --- | --- |
 | `preid` | `"beta"` | Идентификатор пререлиза |
+| `ecosystem` | `"auto"` | `auto`, `npm` или `go` (`auto`: `package.json` с версией → npm, иначе `go.mod` → Go) |
 | `packageManager` | `"auto"` | `auto`, `npm` или `pnpm` |
 | `git.commit` | `true` | Коммитить релиз |
 | `git.tag` | `true` | Создавать аннотированный тег |
@@ -24,6 +25,7 @@
 | `github.notes` | `"${changelog}"` | Шаблон описания релиза |
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Переменная окружения с токеном |
 | `github.repo` | `false` | `"owner/name"` или берётся из git remote |
+| `go.warmProxy` | `true` | После push тега запросить его у прокси модулей Go |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-команды |
 
 В шаблонах (`commitMessage`, `tagName`, `tagAnnotation`, хуки) можно использовать `${version}`, `${latestVersion}`, `${name}`; неизвестные плейсхолдеры остаются как написаны.

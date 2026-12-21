@@ -5,6 +5,7 @@ Coloca las opciones en `.shipeasy.json`, o bajo una clave `"shipeasy"` en `packa
 | Opción | Predeterminado | Descripción |
 | --- | --- | --- |
 | `preid` | `"beta"` | Identificador de prerelease |
+| `ecosystem` | `"auto"` | `auto`, `npm` o `go` (`auto`: `package.json` con versión → npm, si no `go.mod` → Go) |
 | `packageManager` | `"auto"` | `auto`, `npm` o `pnpm` |
 | `git.commit` | `true` | Hacer commit del lanzamiento |
 | `git.tag` | `true` | Crear un tag anotado |
@@ -24,6 +25,7 @@ Coloca las opciones en `.shipeasy.json`, o bajo una clave `"shipeasy"` en `packa
 | `github.notes` | `"${changelog}"` | Plantilla de las notas del release |
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Variable de entorno que contiene el token |
 | `github.repo` | `false` | `"owner/name"`, o tomado del remoto git |
+| `go.warmProxy` | `true` | Tras enviar la etiqueta, pedirla al proxy de módulos de Go |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Comandos de shell |
 
 Las plantillas (`commitMessage`, `tagName`, `tagAnnotation`, hooks) pueden usar `${version}`, `${latestVersion}`, `${name}`; los placeholders desconocidos se dejan tal cual.
