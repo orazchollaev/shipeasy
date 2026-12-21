@@ -49,10 +49,12 @@
     "release:dry": "npm run build && node dist/cli/bin.js --dry-run",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
     "docs:dev": "npm --prefix docs run dev",
-    "docs:build": "npm --prefix docs run build"
+    "docs:build": "npm --prefix docs run build",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "husky": "^9.1.7",
     "typescript": "^5.9.0"
   }
 }
