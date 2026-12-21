@@ -43,7 +43,7 @@ describe('createGithubRelease', () => {
     const url = await createGithubRelease({ ...input, fetch: fakeFetch });
     assert.equal(url, 'https://github.com/me/r/releases/tag/v1.0.0');
     assert.equal(seen?.url, 'https://api.github.com/repos/me/r/releases');
-    assert.equal((seen?.init.headers as Record<string, string>)['Authorization'], 'Bearer tok');
+    assert.equal((seen?.init.headers as Record<string, string> | undefined)?.['Authorization'], 'Bearer tok');
     assert.deepEqual(JSON.parse(String(seen?.init.body)), {
       tag_name: 'v1.0.0',
       name: 'v1.0.0',
