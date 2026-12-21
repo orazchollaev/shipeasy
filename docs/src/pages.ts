@@ -3,6 +3,8 @@ import { headingTexts, slugify } from './markdown.ts';
 
 export interface Page {
   readonly slug: string;
+  /** Source file name, e.g. `06-monorepos.md`. */
+  readonly file: string;
   readonly title: string;
   readonly markdown: string;
   /** Language-independent heading ids (from the English page). */
@@ -12,15 +14,20 @@ export interface Page {
 const files = import.meta.glob<string>('../content/*/*.md', { query: '?raw', import: 'default', eager: true });
 
 const byLang = new Map<string, Map<string, string>>(); // lang -> slug -> markdown
+const fileOf = new Map<string, string>(); // slug -> file name
 const order: string[] = []; // slugs in file-name order (taken from English)
 
 for (const [path, markdown] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
   const m = /\/content\/([^/]+)\/\d+-([^/]+)\.md$/.exec(path);
+  const file = /([^/]+\.md)$/.exec(path)?.[1] ?? '';
   if (!m?.[1] || !m[2]) continue;
   const [, lang, slug] = m;
   if (!byLang.has(lang)) byLang.set(lang, new Map());
   byLang.get(lang)?.set(slug, markdown);
-  if (lang === DEFAULT_LANG) order.push(slug);
+  if (lang === DEFAULT_LANG) {
+    order.push(slug);
+    fileOf.set(slug, file);
+  }
 }
 
 const english = byLang.get(DEFAULT_LANG) ?? new Map<string, string>();
@@ -32,6 +39,7 @@ export function pagesFor(lang: Lang): readonly Page[] {
     const markdown = byLang.get(lang)?.get(slug) ?? en;
     return {
       slug,
+      file: fileOf.get(slug) ?? '',
       title: /^# (.+)$/m.exec(markdown)?.[1] ?? slug,
       markdown,
       ids: headingTexts(en).map(slugify),
