@@ -119,6 +119,23 @@ Açarsan her release GitHub'da **Releases** sekmesinde de görünür; notlar o s
 }
 ```
 
+## Monorepo
+
+```sh
+shipeasy --workspaces --dry-run      # önizleme
+shipeasy --workspaces                # değişen her paketi yayınla
+shipeasy -w --filter @me/core        # sadece bu paket (ve ona bağlı olanlar)
+```
+
+Workspace'ler `pnpm-workspace.yaml` veya kök `package.json`'daki `workspaces` alanından okunur. Her herkese açık paket kendi başına yayınlanır:
+
+- Sadece o paketin klasörüne dokunan commit'ler sayılır; bump bunlardan çıkar.
+- Her paketin kendi tag'i (`@me/core@1.2.0`), commit'i ve `CHANGELOG.md`'si olur.
+- Bağımlı paketler (`cli` → `core`) otomatik takip eder: bağımlılık aralığı güncellenir (`^1.0.0` → `^2.0.0`) ve patch sürümü çıkar. Önce bağımlılıklar yayınlanır.
+- `private` paketler atlanır. Tüm plan için tek onay istenir; config kök dizinden okunur.
+
+`--workspaces` ile artım türü (`minor` vb.) verilebilir, kesin sürüm (`2.0.0`) verilemez.
+
 ## pnpm / npm
 
 `packageManager` ayarı (`auto` varsayılan) sırayla şuna bakar: `package.json` içindeki `"packageManager": "pnpm@..."` alanı → `pnpm-lock.yaml` → yoksa npm. Elle zorlamak için config'e `"packageManager": "pnpm"` yaz.

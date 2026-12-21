@@ -13,6 +13,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Choosing the version](#choosing-the-version)
 - [Changelog](#changelog)
 - [GitHub releases](#github-releases)
+- [Monorepos](#monorepos)
 - [pnpm and npm](#pnpm-and-npm)
 - [Hooks](#hooks)
 - [CLI reference](#cli-reference)
@@ -229,6 +230,24 @@ The text of a GitHub release does not have to be the changelog verbatim. `github
 | `${compareUrl}` | `https://github.com/<owner>/<repo>/compare/<previousTag>...<tagName>` |
 
 The same text is prefilled in the browser form when no token is available.
+
+## Monorepos
+
+```sh
+shipeasy --workspaces --dry-run      # preview
+shipeasy --workspaces                # release every package that changed
+shipeasy -w --filter @me/core        # only this package (plus dependents that must follow)
+shipeasy -w minor                    # force a minor bump for all public packages
+```
+
+Workspaces come from `pnpm-workspace.yaml` or the `workspaces` field of the root `package.json` (`*`, `**` and `!negations` are supported). Each public package is released on its own:
+
+- **Changed since its own last tag?** Only commits that touched the package directory count, so `core` is not released because `cli` changed. The bump comes from those commits.
+- **Own tag, commit and changelog:** `@me/core@1.2.0`, `chore(release): @me/core@1.2.0`, `packages/core/CHANGELOG.md`. Override with `git.tagName` / `git.commitMessage` (the `${name}` variable is available).
+- **Dependents follow.** If `cli` depends on `core` and `core` is released, `cli`'s range is updated (`^1.0.0` → `^2.0.0`; `workspace:` ranges are left alone) and `cli` gets a patch release. Dependencies are always released first.
+- Private packages are skipped. One confirmation is asked for the whole plan. The shared config is read from the repository root.
+
+With `--workspaces` the increment must be a release type (or `auto`), not an exact version. Programmatic: `releaseWorkspaces(options)`.
 
 ## pnpm and npm
 

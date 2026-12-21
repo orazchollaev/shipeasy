@@ -1,4 +1,6 @@
 export { release, type ReleaseOptions, type ReleaseResult } from './commands/release.ts';
+export { releaseWorkspaces, type WorkspaceReleaseOptions } from './commands/release-workspaces.ts';
+export { discoverWorkspaces, type WorkspacePackage } from './package/workspaces.ts';
 export {
   DEFAULT_CONFIG,
   loadConfig,

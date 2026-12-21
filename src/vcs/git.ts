@@ -48,9 +48,16 @@ export async function latestTag(exec: Executor, pattern: string): Promise<string
 const FIELD = '\u001f';
 const RECORD = '\u001e';
 
-/** Commits in `since..HEAD` (or the whole history when `since` is undefined), newest first. */
-export async function commitsSince(exec: Executor, since: string | undefined): Promise<RawCommit[]> {
-  const range = since ? [`${since}..HEAD`] : [];
+/**
+ * Commits in `since..HEAD` (or the whole history when `since` is undefined), newest first.
+ * With `path`, only commits that touched that path (relative to the executor's cwd).
+ */
+export async function commitsSince(
+  exec: Executor,
+  since: string | undefined,
+  path?: string,
+): Promise<RawCommit[]> {
+  const range = [...(since ? [`${since}..HEAD`] : []), ...(path ? ['--', path] : [])];
   let out: string;
   try {
     out = await git(exec, 'log', '--format=%H%x1f%s%x1f%b%x1e', ...range);

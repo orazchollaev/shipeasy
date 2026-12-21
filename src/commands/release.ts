@@ -12,7 +12,7 @@ import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } 
 import { createLogger, type Logger } from '../system/logger.ts';
 import { detectPackageManager, publishCommand } from '../package/pm.ts';
 import { parse } from '../core/semver.ts';
-import { readPackage, setLockVersion, setVersion } from '../package/pkg.ts';
+import { readPackage, setDependencyVersions, setLockVersion, setVersion } from '../package/pkg.ts';
 import { render } from '../core/template.ts';
 import { resolveVersion } from '../core/version.ts';
 
@@ -37,6 +37,14 @@ export interface ReleaseOptions {
   fetch?: typeof fetch;
   /** Opens a URL in the browser (used when there is no GitHub token). Defaults to the OS opener. */
   openUrl?: (url: string) => Promise<boolean>;
+  /** Monorepo: only commits that touched `cwd` count (used by the workspaces release). */
+  scoped?: boolean;
+  /** Monorepo: where the shared config lives, when it is not `cwd`. */
+  configRoot?: string;
+  /** Config defaults, applied below the config file and the overrides. */
+  defaults?: ConfigInput;
+  /** Monorepo: dependency name → new version, written into this package's package.json. */
+  dependencyUpdates?: Readonly<Record<string, string>>;
 }
 
 export interface ReleaseResult {
@@ -72,7 +80,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   const pkg = await readPackage(cwd);
   const config: ShipeasyConfig = resolveConfig(
-    await loadConfig(cwd, options.configPath),
+    options.defaults ?? {},
+    await loadConfig(resolve(options.configRoot ?? cwd), options.configPath),
     options.config ?? {},
   );
 
@@ -95,7 +104,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     logger.warn(`${message} (ignored in dry-run)`);
   };
 
-  const tagPattern = render(config.git.tagName, { version: '*' });
+  const tagPattern = render(config.git.tagName, { name: pkg.name, version: '*' });
   let latestTag: string | undefined;
   let remote = false;
   if (inRepo) {
@@ -137,7 +146,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
 
   // --- decide the version -------------------------------------------------
-  const commits = inRepo ? parseCommits(await git.commitsSince(exec, latestTag)) : [];
+  const commits = inRepo ? parseCommits(await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined)) : [];
   const { version, reason } = resolveVersion({
     current: pkg.version,
     increment: options.increment,
@@ -183,7 +192,10 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   await runHooks(config.hooks.beforeBump);
 
   const changedFiles = ['package.json'];
-  await write('package.json', setVersion(pkg.raw, version));
+  await write(
+    'package.json',
+    setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
+  );
 
   const lock = await readIfExists(join(cwd, 'package-lock.json'));
   if (lock !== undefined) {
@@ -199,7 +211,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
         date: isoDate(now()),
         tagName,
         previousVersion: pkg.version,
-        previousTag: latestTag ?? render(config.git.tagName, { version: pkg.version }),
+        previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
       },
       commits,
       config.changelog,
@@ -247,9 +259,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       changelog: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
       date: isoDate(now()),
       tagName,
-      previousTag: latestTag ?? render(config.git.tagName, { version: pkg.version }),
+      previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
       compareUrl: ghRepo
-        ? `https://github.com/${ghRepo.owner}/${ghRepo.repo}/compare/${latestTag ?? render(config.git.tagName, { version: pkg.version })}...${tagName}`
+        ? `https://github.com/${ghRepo.owner}/${ghRepo.repo}/compare/${latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version })}...${tagName}`
         : '',
     }).trim();
     if (dryRun || !ghRepo) {

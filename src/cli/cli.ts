@@ -6,6 +6,7 @@ import { ShipeasyError } from '../core/errors.ts';
 import { createLogger, type Logger } from '../system/logger.ts';
 import { init } from '../commands/init.ts';
 import { release } from '../commands/release.ts';
+import { releaseWorkspaces } from '../commands/release-workspaces.ts';
 
 const HELP = `shipeasy - release automation for npm packages
 
@@ -22,6 +23,8 @@ Options
       --preid <id>     Prerelease identifier (default: beta)
       --tag <tag>      npm dist-tag to publish under
   -c, --config <file>  Config file (default: .shipeasy.json or package.json "shipeasy")
+      -w, --workspaces     Monorepo: release every changed workspace package on its own
+      --filter <name>  (--workspaces) only this package; repeat for several
       --no-git         Skip git commit, tag and push
       --no-push        Skip git push
       --no-npm         Skip npm publish
@@ -78,6 +81,8 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         npm: { type: 'boolean' },
         changelog: { type: 'boolean' },
         'github-release': { type: 'boolean' },
+        workspaces: { type: 'boolean', short: 'w' },
+        filter: { type: 'string', multiple: true },
         verbose: { type: 'boolean' },
         force: { type: 'boolean', short: 'f' },
       },
@@ -118,8 +123,13 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
     const dryRun = values['dry-run'] ?? false;
     const skipConfirm = dryRun || values.yes === true || values.ci === true;
 
-    await release({
+    if (values.filter?.length && !values.workspaces) {
+      throw new ShipeasyError('--filter only works together with --workspaces.');
+    }
+    const run = values.workspaces ? releaseWorkspaces : release;
+    await run({
       cwd: io.cwd ?? process.cwd(),
+      ...(values.filter?.length && { filter: values.filter }),
       dryRun,
       logger,
       config: overrides,
