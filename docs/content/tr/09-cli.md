@@ -11,6 +11,8 @@ shipeasy [increment] [options]
 | `--preid <id>` | Prerelease tanımlayıcısı (varsayılan `beta`) |
 | `--tag <tag>` | Yayınlanacak npm dist-tag'i |
 | `-c, --config <file>` | Bu yapılandırma dosyasını kullan |
+| `-w, --workspaces` | Monorepo: değişen her workspace paketini ayrı ayrı yayınla |
+| `--filter <name>` | (`--workspaces` ile) sadece bu paket; tekrarlanabilir |
 | `--no-git` | Commit, tag ve push'u atla |
 | `--no-push` | Yalnızca push'u atla |
 | `--no-npm` | Yayınlamayı atla |

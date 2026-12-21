@@ -11,6 +11,8 @@ shipeasy [increment] [options]
 | `--preid <id>` | Prerelease-Bezeichner (Standard `beta`) |
 | `--tag <tag>` | npm-Dist-Tag, unter dem veröffentlicht wird |
 | `-c, --config <file>` | Diese Konfigurationsdatei verwenden |
+| `-w, --workspaces` | Monorepo: jedes geänderte Workspace-Paket einzeln veröffentlichen |
+| `--filter <name>` | (mit `--workspaces`) nur dieses Paket; wiederholbar |
 | `--no-git` | Commit, Tag und Push überspringen |
 | `--no-push` | Nur den Push überspringen |
 | `--no-npm` | Veröffentlichen überspringen |
