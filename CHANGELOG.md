@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+### Features
+
+- add Go module support (019c9b1)
+- **docs:** redesign the docs site (3b08e8c)
+- **docs:** deploy to Firebase Hosting and add Firebase Analytics (fe3f56f)
+- add monorepo support with --workspaces (66c5f81)
+- **docs:** minimal redesign, light/dark theme and five languages (ca336e7)
+
+### Documentation
+
+- add a Go modules page and the new options in five languages (85ae098)
+- add a monorepos page and the new workspace flags in five languages (5f1afc7)
+
 ## 0.2.0 (2026-12-17)
 
 ### Features
