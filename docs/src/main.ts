@@ -1,4 +1,5 @@
 import './styles.css';
+import { initAnalytics } from './analytics.ts';
 import { DEFAULT_LANG, LANGS, STRINGS, initialLang, isLang, type Lang } from './i18n.ts';
 import { render } from './markdown.ts';
 import { headingToPage, pagesFor } from './pages.ts';
@@ -99,3 +100,4 @@ app.addEventListener('change', (event) => {
 window.addEventListener('hashchange', view);
 if (!location.hash) history.replaceState(null, '', `#/${initialLang() ?? DEFAULT_LANG}/`);
 view();
+initAnalytics();
