@@ -82,11 +82,7 @@ export interface ShipeasyConfig {
 }
 
 export type DeepPartial<T> = {
-  [K in keyof T]?: T[K] extends readonly unknown[]
-    ? T[K]
-    : T[K] extends object
-      ? DeepPartial<T[K]>
-      : T[K];
+  [K in keyof T]?: T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K];
 };
 
 export type ConfigInput = DeepPartial<ShipeasyConfig>;
@@ -123,7 +119,14 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     showHash: true,
     commitUrl: false,
   },
-  github: { release: false, draft: false, releaseName: 'v${version}', notes: '${changelog}', tokenEnv: 'GITHUB_TOKEN', repo: false },
+  github: {
+    release: false,
+    draft: false,
+    releaseName: 'v${version}',
+    notes: '${changelog}',
+    tokenEnv: 'GITHUB_TOKEN',
+    repo: false,
+  },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -273,8 +276,7 @@ export function parseConfig(input: unknown, source: string): ConfigInput {
 // ---------------------------------------------------------------------------
 
 type Json = Record<string, unknown>;
-const isPlainObject = (v: unknown): v is Json =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isPlainObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function mergeInto(target: Json, patch: Json): Json {
   for (const [key, value] of Object.entries(patch)) {

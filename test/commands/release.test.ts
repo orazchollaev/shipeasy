@@ -41,7 +41,10 @@ beforeEach(async () => {
   git('config', 'user.name', 'Test');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }, null, 2) + '\n');
+  await writeFile(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'demo', version: '1.0.0' }, null, 2) + '\n',
+  );
   git('add', '.');
   commit('chore: init');
   git('tag', 'v1.0.0');
@@ -80,7 +83,11 @@ describe('release (real git repo)', () => {
   });
 
   it('updates the changelog on every release, newest first, using the configured format', async () => {
-    const config = { git: { push: false }, npm: { publish: false }, changelog: { header: '# Releases', heading: '## v${version}', showHash: false } };
+    const config = {
+      git: { push: false },
+      npm: { publish: false },
+      changelog: { header: '# Releases', heading: '## v${version}', showHash: false },
+    };
     await release({ cwd: dir, logger, config });
     commit('fix: second round');
     await release({ cwd: dir, logger, config });
@@ -91,7 +98,11 @@ describe('release (real git repo)', () => {
   });
 
   it('leaves the changelog alone when disabled', async () => {
-    await release({ cwd: dir, logger, config: { git: { push: false }, npm: { publish: false }, changelog: { enabled: false } } });
+    await release({
+      cwd: dir,
+      logger,
+      config: { git: { push: false }, npm: { publish: false }, changelog: { enabled: false } },
+    });
     assert.equal(git('ls-files', 'CHANGELOG.md'), '');
   });
 
@@ -100,7 +111,12 @@ describe('release (real git repo)', () => {
     git('add', '.');
     commit('chore: add pnpm');
     const { executor, npmCalls } = recordingExecutor();
-    await release({ cwd: dir, logger, executor, config: { git: { push: false }, npm: { access: 'public' } } });
+    await release({
+      cwd: dir,
+      logger,
+      executor,
+      config: { git: { push: false }, npm: { access: 'public' } },
+    });
     assert.deepEqual(npmCalls, [['pnpm', 'publish', '--no-git-checks', '--access', 'public']]);
   });
 
@@ -133,13 +149,25 @@ describe('release (real git repo)', () => {
     const calls: { url: string; body: Record<string, unknown> }[] = [];
     const fakeFetch = (async (url: string, init: RequestInit) => {
       calls.push({ url, body: JSON.parse(String(init.body)) });
-      return new Response(JSON.stringify({ html_url: 'https://github.com/me/demo/releases/tag/x' }), { status: 201 });
+      return new Response(JSON.stringify({ html_url: 'https://github.com/me/demo/releases/tag/x' }), {
+        status: 201,
+      });
     }) as unknown as typeof fetch;
-    const base = { git: { push: false }, npm: { publish: false }, github: { release: true, repo: 'me/demo' } };
+    const base = {
+      git: { push: false },
+      npm: { publish: false },
+      github: { release: true, repo: 'me/demo' },
+    };
     beforeEach(() => void (calls.length = 0));
 
     it('creates a release whose notes are the changelog section', async () => {
-      const result = await release({ cwd: dir, logger, config: base, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch });
+      const result = await release({
+        cwd: dir,
+        logger,
+        config: base,
+        env: { GITHUB_TOKEN: 't' },
+        fetch: fakeFetch,
+      });
       assert.equal(result.githubRelease, 'https://github.com/me/demo/releases/tag/x');
       assert.equal(calls.length, 1);
       assert.equal(calls[0]?.url, 'https://api.github.com/repos/me/demo/releases');
@@ -152,7 +180,11 @@ describe('release (real git repo)', () => {
 
     it('marks prereleases and works with the changelog file disabled', async () => {
       await release({
-        cwd: dir, logger, increment: 'prerelease', env: { GH_TOKEN: 't' }, fetch: fakeFetch,
+        cwd: dir,
+        logger,
+        increment: 'prerelease',
+        env: { GH_TOKEN: 't' },
+        fetch: fakeFetch,
         config: { ...base, changelog: { enabled: false } },
       });
       assert.equal(calls[0]?.body['prerelease'], true);
@@ -162,8 +194,15 @@ describe('release (real git repo)', () => {
     it('opens the prefilled "new release" page in the browser when there is no token', async () => {
       const opened: string[] = [];
       const result = await release({
-        cwd: dir, logger, config: base, env: {}, fetch: fakeFetch,
-        openUrl: (url) => { opened.push(url); return Promise.resolve(true); },
+        cwd: dir,
+        logger,
+        config: base,
+        env: {},
+        fetch: fakeFetch,
+        openUrl: (url) => {
+          opened.push(url);
+          return Promise.resolve(true);
+        },
       });
       assert.equal(calls.length, 0); // no API call
       assert.equal(result.githubReleaseVia, 'browser');
@@ -178,7 +217,10 @@ describe('release (real git repo)', () => {
 
     it('renders the release notes from their own template', async () => {
       await release({
-        cwd: dir, logger, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch,
+        cwd: dir,
+        logger,
+        env: { GITHUB_TOKEN: 't' },
+        fetch: fakeFetch,
         config: {
           ...base,
           github: {
@@ -196,20 +238,42 @@ describe('release (real git repo)', () => {
 
     it('does not open a browser in a dry run', async () => {
       const opened: string[] = [];
-      await release({ cwd: dir, logger, dryRun: true, config: base, env: {}, openUrl: (u) => { opened.push(u); return Promise.resolve(true); } });
+      await release({
+        cwd: dir,
+        logger,
+        dryRun: true,
+        config: base,
+        env: {},
+        openUrl: (u) => {
+          opened.push(u);
+          return Promise.resolve(true);
+        },
+      });
       assert.equal(opened.length, 0);
       assert.ok(lines.some((l) => l.includes('open in browser')));
     });
 
     it('fails when the repository cannot be determined', async () => {
       await assert.rejects(
-        release({ cwd: dir, logger, config: { ...base, github: { release: true } }, env: { GITHUB_TOKEN: 't' } }),
+        release({
+          cwd: dir,
+          logger,
+          config: { ...base, github: { release: true } },
+          env: { GITHUB_TOKEN: 't' },
+        }),
         /could not determine the GitHub repository/,
       );
     });
 
     it('does not call the API in a dry run', async () => {
-      await release({ cwd: dir, logger, dryRun: true, config: base, env: { GITHUB_TOKEN: 't' }, fetch: fakeFetch });
+      await release({
+        cwd: dir,
+        logger,
+        dryRun: true,
+        config: base,
+        env: { GITHUB_TOKEN: 't' },
+        fetch: fakeFetch,
+      });
       assert.equal(calls.length, 0);
       assert.ok(lines.some((l) => l.includes('create GitHub release')));
     });
@@ -237,7 +301,10 @@ describe('release (real git repo)', () => {
     git('tag', '-d', 'v1.0.0');
     commit('chore: nothing');
     git('tag', 'v1.0.0');
-    await assert.rejects(release({ cwd: dir, logger, config: { npm: { publish: false } } }), /Nothing to release/);
+    await assert.rejects(
+      release({ cwd: dir, logger, config: { npm: { publish: false } } }),
+      /Nothing to release/,
+    );
   });
 
   it('refuses an existing tag', async () => {
@@ -276,7 +343,12 @@ describe('release (real git repo)', () => {
 
   it('aborts when the confirmation is declined', async () => {
     await assert.rejects(
-      release({ cwd: dir, logger, confirm: () => Promise.resolve(false), config: { npm: { publish: false } } }),
+      release({
+        cwd: dir,
+        logger,
+        confirm: () => Promise.resolve(false),
+        config: { npm: { publish: false } },
+      }),
       /aborted/,
     );
     assert.equal(git('tag', '--list', 'v1.1.0'), '');
@@ -296,7 +368,10 @@ describe('cli', () => {
     assert.equal(await run(['bogus', '--dry-run'], { logger, cwd: dir }), 1);
     assert.equal(await run(['a', 'b'], { logger, cwd: dir }), 1);
     assert.equal(await run(['--unknown-flag'], { logger, cwd: dir }), 1);
-    assert.equal(await run(['--yes', '--no-npm', '--no-push', '--no-changelog', 'patch'], { logger, cwd: dir }), 0);
+    assert.equal(
+      await run(['--yes', '--no-npm', '--no-push', '--no-changelog', 'patch'], { logger, cwd: dir }),
+      0,
+    );
     assert.equal(git('tag', '--list', 'v1.0.1'), 'v1.0.1');
   });
 });

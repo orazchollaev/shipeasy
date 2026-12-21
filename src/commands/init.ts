@@ -35,7 +35,10 @@ export function buildInitConfig(facts: InitFacts): ConfigInput {
   if (scripts['test'] && !/no test specified/.test(scripts['test'])) before.push(`${pm} test`);
   const after = scripts['build'] ? [`${pm} run build`] : [];
   if (before.length > 0 || after.length > 0) {
-    config.hooks = { ...(before.length > 0 && { beforeBump: before }), ...(after.length > 0 && { afterBump: after }) };
+    config.hooks = {
+      ...(before.length > 0 && { beforeBump: before }),
+      ...(after.length > 0 && { afterBump: after }),
+    };
   }
   return config;
 }

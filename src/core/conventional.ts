@@ -44,7 +44,9 @@ export function parseCommit(raw: RawCommit): Commit {
 export const parseCommits = (raw: readonly RawCommit[]): Commit[] => raw.map(parseCommit);
 
 /** The bump implied by the commits: breaking → major, feat → minor, anything else → patch. */
-export function recommendBump(commits: readonly Commit[]): Extract<ReleaseType, 'major' | 'minor' | 'patch'> | undefined {
+export function recommendBump(
+  commits: readonly Commit[],
+): Extract<ReleaseType, 'major' | 'minor' | 'patch'> | undefined {
   if (commits.length === 0) return undefined;
   if (commits.some((c) => c.breaking)) return 'major';
   if (commits.some((c) => c.type === 'feat')) return 'minor';

@@ -21,31 +21,56 @@ describe('parseGithubRepo', () => {
 });
 
 describe('createGithubRelease', () => {
-  const input = { owner: 'me', repo: 'r', token: 'tok', tagName: 'v1.0.0', name: 'v1.0.0', body: 'notes', draft: false, prerelease: false };
+  const input = {
+    owner: 'me',
+    repo: 'r',
+    token: 'tok',
+    tagName: 'v1.0.0',
+    name: 'v1.0.0',
+    body: 'notes',
+    draft: false,
+    prerelease: false,
+  };
 
   it('posts the release and returns its url', async () => {
     let seen: { url: string; init: RequestInit } | undefined;
     const fakeFetch = (async (url: string, init: RequestInit) => {
       seen = { url, init };
-      return new Response(JSON.stringify({ html_url: 'https://github.com/me/r/releases/tag/v1.0.0' }), { status: 201 });
+      return new Response(JSON.stringify({ html_url: 'https://github.com/me/r/releases/tag/v1.0.0' }), {
+        status: 201,
+      });
     }) as unknown as typeof fetch;
     const url = await createGithubRelease({ ...input, fetch: fakeFetch });
     assert.equal(url, 'https://github.com/me/r/releases/tag/v1.0.0');
     assert.equal(seen?.url, 'https://api.github.com/repos/me/r/releases');
     assert.equal((seen?.init.headers as Record<string, string>)['Authorization'], 'Bearer tok');
     assert.deepEqual(JSON.parse(String(seen?.init.body)), {
-      tag_name: 'v1.0.0', name: 'v1.0.0', body: 'notes', draft: false, prerelease: false,
+      tag_name: 'v1.0.0',
+      name: 'v1.0.0',
+      body: 'notes',
+      draft: false,
+      prerelease: false,
     });
   });
 
   it('reports API errors', async () => {
-    const fakeFetch = (async () => new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 })) as unknown as typeof fetch;
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ message: 'Bad credentials' }), {
+        status: 401,
+      })) as unknown as typeof fetch;
     await assert.rejects(createGithubRelease({ ...input, fetch: fakeFetch }), /401 Bad credentials.*token/);
   });
 });
 
 describe('newReleaseUrl', () => {
-  const input = { owner: 'me', repo: 'r', tagName: 'v1.0.0', name: 'v1.0.0', body: '### Features\n\n- a & b', prerelease: false };
+  const input = {
+    owner: 'me',
+    repo: 'r',
+    tagName: 'v1.0.0',
+    name: 'v1.0.0',
+    body: '### Features\n\n- a & b',
+    prerelease: false,
+  };
 
   it('prefills the form', () => {
     const url = new URL(newReleaseUrl(input));

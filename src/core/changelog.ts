@@ -43,8 +43,15 @@ export function renderSection(
     if (items.length > 0) out.push('', `### ${title}`, '', ...items.map((c) => describeCommit(c, options)));
   };
 
-  add(options.breakingTitle, commits.filter((c) => c.breaking));
-  for (const { type, title } of options.sections) add(title, commits.filter((c) => c.type === type));
+  add(
+    options.breakingTitle,
+    commits.filter((c) => c.breaking),
+  );
+  for (const { type, title } of options.sections)
+    add(
+      title,
+      commits.filter((c) => c.type === type),
+    );
   if (options.otherTitle !== false) {
     add(
       options.otherTitle,

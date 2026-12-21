@@ -50,13 +50,22 @@ describe('changelog', () => {
     raw('tweak stuff', '', 'fffffff6'),
   ]);
 
-  const ctx = { version: '1.0.0', date: '2026-01-02', tagName: 'v1.0.0', previousVersion: '0.9.0', previousTag: 'v0.9.0' };
+  const ctx = {
+    version: '1.0.0',
+    date: '2026-01-02',
+    tagName: 'v1.0.0',
+    previousVersion: '0.9.0',
+    previousTag: 'v0.9.0',
+  };
 
   it('is fully configurable', () => {
     const cfg = resolveConfig({
       changelog: {
         heading: '## [${version}](https://x/compare/${previousTag}...${tagName}) - ${date}',
-        sections: [{ type: 'fix', title: 'Fixed' }, { type: 'chore', title: 'Maintenance' }],
+        sections: [
+          { type: 'fix', title: 'Fixed' },
+          { type: 'chore', title: 'Maintenance' },
+        ],
         breakingTitle: 'Breaking',
         otherTitle: false,
         commitUrl: 'https://x/commit/${hash}',

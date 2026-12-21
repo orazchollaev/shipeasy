@@ -9,8 +9,9 @@ export interface GithubRepo {
 export function parseGithubRepo(input: string): GithubRepo | null {
   const text = input.trim();
   const m =
-    /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(text) ??
-    /^([\w.-]+)\/([\w.-]+)$/.exec(text);
+    /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(
+      text,
+    ) ?? /^([\w.-]+)\/([\w.-]+)$/.exec(text);
   return m && m[1] && m[2] ? { owner: m[1], repo: m[2] } : null;
 }
 
@@ -47,12 +48,17 @@ export async function createGithubRelease(input: CreateReleaseInput): Promise<st
   });
   const payload = (await response.json().catch(() => ({}))) as { html_url?: unknown; message?: unknown };
   if (!response.ok) {
-    const hint = response.status === 401 || response.status === 403 ? ' (check the token and its "contents: write" permission)' : '';
+    const hint =
+      response.status === 401 || response.status === 403
+        ? ' (check the token and its "contents: write" permission)'
+        : '';
     throw new ShipeasyError(
       `GitHub release failed: ${response.status} ${String(payload.message ?? response.statusText)}${hint}`,
     );
   }
-  return typeof payload.html_url === 'string' ? payload.html_url : `https://github.com/${input.owner}/${input.repo}/releases/tag/${input.tagName}`;
+  return typeof payload.html_url === 'string'
+    ? payload.html_url
+    : `https://github.com/${input.owner}/${input.repo}/releases/tag/${input.tagName}`;
 }
 
 export interface NewReleaseUrlInput extends GithubRepo {

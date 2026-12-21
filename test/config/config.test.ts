@@ -37,17 +37,31 @@ describe('config', () => {
 
   it('validates the changelog and packageManager options', () => {
     assert.throws(() => parseConfig({ packageManager: 'bun' }, 't'), /"packageManager" must be one of/);
-    assert.throws(() => parseConfig({ changelog: { sections: [{ type: 'feat' }] } }, 't'), /"changelog.sections"/);
+    assert.throws(
+      () => parseConfig({ changelog: { sections: [{ type: 'feat' }] } }, 't'),
+      /"changelog.sections"/,
+    );
     assert.throws(() => parseConfig({ changelog: { sections: 'feat' } }, 't'), /"changelog.sections"/);
     assert.deepEqual(
-      parseConfig({ packageManager: 'pnpm', changelog: { sections: [{ type: 'feat', title: 'New' }], otherTitle: false } }, 't'),
-      { packageManager: 'pnpm', changelog: { sections: [{ type: 'feat', title: 'New' }], otherTitle: false } },
+      parseConfig(
+        {
+          packageManager: 'pnpm',
+          changelog: { sections: [{ type: 'feat', title: 'New' }], otherTitle: false },
+        },
+        't',
+      ),
+      {
+        packageManager: 'pnpm',
+        changelog: { sections: [{ type: 'feat', title: 'New' }], otherTitle: false },
+      },
     );
   });
 
   it('validates github options', () => {
     assert.throws(() => parseConfig({ github: { notes: 1 } }, 't'), /"github.notes"/);
-    assert.deepEqual(parseConfig({ github: { notes: '${changelog}', repo: 'a/b' } }, 't'), { github: { notes: '${changelog}', repo: 'a/b' } });
+    assert.deepEqual(parseConfig({ github: { notes: '${changelog}', repo: 'a/b' } }, 't'), {
+      github: { notes: '${changelog}', repo: 'a/b' },
+    });
   });
 
   it('loads .shipeasy.json, then package.json "shipeasy", else {}', async () => {

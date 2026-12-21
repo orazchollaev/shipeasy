@@ -25,7 +25,10 @@ export interface PublishOptions {
 }
 
 /** The command that publishes the package with the given package manager. */
-export function publishCommand(pm: PackageManager, { tag, access }: PublishOptions): { file: string; args: string[] } {
+export function publishCommand(
+  pm: PackageManager,
+  { tag, access }: PublishOptions,
+): { file: string; args: string[] } {
   // pnpm refuses to publish from a branch that is not up to date with the remote
   // unless told otherwise; shipeasy already did its own preflight checks.
   const args = pm === 'pnpm' ? ['publish', '--no-git-checks'] : ['publish'];

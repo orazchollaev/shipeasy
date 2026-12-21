@@ -9,7 +9,13 @@ export {
   type ConfigInput,
   type ShipeasyConfig,
 } from './config/config.ts';
-export { parseCommit, parseCommits, recommendBump, type Commit, type RawCommit } from './core/conventional.ts';
+export {
+  parseCommit,
+  parseCommits,
+  recommendBump,
+  type Commit,
+  type RawCommit,
+} from './core/conventional.ts';
 export { insertSection, renderSection } from './core/changelog.ts';
 export { init, buildInitConfig, CONFIG_FILE, type InitFacts } from './commands/init.ts';
 export { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from './vcs/github.ts';

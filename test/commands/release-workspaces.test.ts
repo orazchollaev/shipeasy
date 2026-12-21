@@ -51,14 +51,26 @@ beforeEach(async () => {
   git('config', 'user.name', 'Test');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'root', private: true, workspaces: ['packages/*'] }) + '\n');
+  await writeFile(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'root', private: true, workspaces: ['packages/*'] }) + '\n',
+  );
   await writePkg('packages/core', { name: '@me/core', version: '1.0.0' });
-  await writePkg('packages/cli', { name: '@me/cli', version: '0.5.0', dependencies: { '@me/core': '^1.0.0' } });
+  await writePkg('packages/cli', {
+    name: '@me/cli',
+    version: '0.5.0',
+    dependencies: { '@me/core': '^1.0.0' },
+  });
   await writePkg('packages/utils', { name: '@me/utils', version: '2.0.1' });
   await writePkg('packages/docs', { name: 'docs', version: '0.0.1', private: true });
   git('add', '.');
   commit('chore: init');
-  for (const [n, v] of [['@me/core', '1.0.0'], ['@me/cli', '0.5.0'], ['@me/utils', '2.0.1']] as const) git('tag', `${n}@${v}`);
+  for (const [n, v] of [
+    ['@me/core', '1.0.0'],
+    ['@me/cli', '0.5.0'],
+    ['@me/utils', '2.0.1'],
+  ] as const)
+    git('tag', `${n}@${v}`);
 });
 
 afterEach(async () => {
@@ -68,7 +80,10 @@ afterEach(async () => {
 describe('workspace discovery', () => {
   it('reads package.json workspaces and pnpm-workspace.yaml', async () => {
     assert.deepEqual(await workspacePatterns(dir), ['packages/*']);
-    await writeFile(join(dir, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n  - \"libs/**\"\n  - '!libs/skip'\nother: 1\n");
+    await writeFile(
+      join(dir, 'pnpm-workspace.yaml'),
+      "packages:\n  - 'apps/*'\n  - \"libs/**\"\n  - '!libs/skip'\nother: 1\n",
+    );
     assert.deepEqual(await workspacePatterns(dir), ['apps/*', 'libs/**', '!libs/skip']);
   });
 
@@ -77,7 +92,13 @@ describe('workspace discovery', () => {
     await writePkg('libs/skip', { name: 'skip', version: '1.0.0' });
     const found = await findWorkspaceDirs(dir, ['packages/*', 'libs/**', '!libs/skip']);
     const rel = found.map((d) => d.slice(dir.length + 1).replace(/\\/g, '/'));
-    assert.deepEqual(rel, ['libs/a/deep', 'packages/cli', 'packages/core', 'packages/docs', 'packages/utils']);
+    assert.deepEqual(rel, [
+      'libs/a/deep',
+      'packages/cli',
+      'packages/core',
+      'packages/docs',
+      'packages/utils',
+    ]);
   });
 
   it('sorts dependencies first and rejects cycles', () => {
@@ -85,8 +106,18 @@ describe('workspace discovery', () => {
       { name: 'a', dependencies: ['b'] },
       { name: 'b', dependencies: [] },
     ];
-    assert.deepEqual(sortByDependencies(pkgs).map((p) => p.name), ['b', 'a']);
-    assert.throws(() => sortByDependencies([{ name: 'a', dependencies: ['b'] }, { name: 'b', dependencies: ['a'] }]), /cycle/);
+    assert.deepEqual(
+      sortByDependencies(pkgs).map((p) => p.name),
+      ['b', 'a'],
+    );
+    assert.throws(
+      () =>
+        sortByDependencies([
+          { name: 'a', dependencies: ['b'] },
+          { name: 'b', dependencies: ['a'] },
+        ]),
+      /cycle/,
+    );
   });
 });
 
@@ -94,9 +125,17 @@ describe('releaseWorkspaces', () => {
   it('releases only the changed package, with its own tag and changelog', async () => {
     await touch('packages/utils/a.txt');
     commit('fix(utils): trim input');
-    const results = await releaseWorkspaces({ cwd: dir, logger, createExecutor: makeExecutor, config: { ...base } });
+    const results = await releaseWorkspaces({
+      cwd: dir,
+      logger,
+      createExecutor: makeExecutor,
+      config: { ...base },
+    });
 
-    assert.deepEqual(results.map((r) => `${r.name}@${r.version}`), ['@me/utils@2.0.2']);
+    assert.deepEqual(
+      results.map((r) => `${r.name}@${r.version}`),
+      ['@me/utils@2.0.2'],
+    );
     assert.equal((await json('packages/utils/package.json')).version, '2.0.2');
     assert.equal((await json('packages/core/package.json')).version, '1.0.0');
     assert.match(await readFile(join(dir, 'packages/utils/CHANGELOG.md'), 'utf8'), /## 2\.0\.2/);
@@ -109,10 +148,18 @@ describe('releaseWorkspaces', () => {
   it('gives each package its own bump and releases dependents with updated ranges', async () => {
     await touch('packages/core/a.txt');
     commit('feat(core)!: new api');
-    const results = await releaseWorkspaces({ cwd: dir, logger, createExecutor: makeExecutor, config: { ...base } });
+    const results = await releaseWorkspaces({
+      cwd: dir,
+      logger,
+      createExecutor: makeExecutor,
+      config: { ...base },
+    });
 
     // core first (major), then cli follows with a patch and the new range
-    assert.deepEqual(results.map((r) => `${r.name}@${r.version}`), ['@me/core@2.0.0', '@me/cli@0.5.1']);
+    assert.deepEqual(
+      results.map((r) => `${r.name}@${r.version}`),
+      ['@me/core@2.0.0', '@me/cli@0.5.1'],
+    );
     assert.equal((await json('packages/cli/package.json')).dependencies['@me/core'], '^2.0.0');
     assert.equal((await json('packages/utils/package.json')).version, '2.0.1');
     assert.deepEqual(npmCalls, ['core: npm publish', 'cli: npm publish']);
@@ -129,10 +176,23 @@ describe('releaseWorkspaces', () => {
   });
 
   it('--filter limits the packages; an explicit type bumps all of them', async () => {
-    const some = await releaseWorkspaces({ cwd: dir, logger, createExecutor: makeExecutor, increment: 'minor', filter: ['@me/utils'], config: { ...base } });
-    assert.deepEqual(some.map((r) => r.version), ['2.1.0']);
+    const some = await releaseWorkspaces({
+      cwd: dir,
+      logger,
+      createExecutor: makeExecutor,
+      increment: 'minor',
+      filter: ['@me/utils'],
+      config: { ...base },
+    });
+    assert.deepEqual(
+      some.map((r) => r.version),
+      ['2.1.0'],
+    );
 
-    await assert.rejects(releaseWorkspaces({ cwd: dir, logger, filter: ['nope'] }), /Unknown workspace package: nope/);
+    await assert.rejects(
+      releaseWorkspaces({ cwd: dir, logger, filter: ['nope'] }),
+      /Unknown workspace package: nope/,
+    );
     await assert.rejects(releaseWorkspaces({ cwd: dir, logger, increment: '9.9.9' }), /release type/);
   });
 
@@ -140,7 +200,10 @@ describe('releaseWorkspaces', () => {
     await touch('packages/core/a.txt');
     commit('fix(core): bug');
     const results = await releaseWorkspaces({ cwd: dir, logger, dryRun: true, config: { ...base } });
-    assert.deepEqual(results.map((r) => r.version), ['1.0.1', '0.5.1']);
+    assert.deepEqual(
+      results.map((r) => r.version),
+      ['1.0.1', '0.5.1'],
+    );
     assert.equal((await json('packages/core/package.json')).version, '1.0.0');
     assert.equal(git('tag', '--list', '@me/core@1.0.1'), '');
   });
@@ -150,7 +213,12 @@ describe('releaseWorkspaces', () => {
     commit('fix(core): bug');
     let asked = 0;
     await assert.rejects(
-      releaseWorkspaces({ cwd: dir, logger, createExecutor: makeExecutor, confirm: async () => (asked++, false) }),
+      releaseWorkspaces({
+        cwd: dir,
+        logger,
+        createExecutor: makeExecutor,
+        confirm: async () => (asked++, false),
+      }),
       /aborted/,
     );
     assert.equal(asked, 1);
@@ -160,7 +228,13 @@ describe('releaseWorkspaces', () => {
   it('works through the CLI with --workspaces', async () => {
     await touch('packages/utils/a.txt');
     commit('feat(utils): more');
-    assert.equal(await run(['--workspaces', '--dry-run', '--no-git', '--no-npm', '--filter', '@me/utils'], { logger, cwd: dir }), 0);
+    assert.equal(
+      await run(['--workspaces', '--dry-run', '--no-git', '--no-npm', '--filter', '@me/utils'], {
+        logger,
+        cwd: dir,
+      }),
+      0,
+    );
     assert.ok(lines.some((l) => l.includes('Workspace release plan')));
     assert.equal(await run(['--filter', 'x'], { logger, cwd: dir }), 1);
   });

@@ -77,7 +77,11 @@ async function expand(base: string, segments: readonly string[]): Promise<string
 }
 
 const segmentsOf = (pattern: string): string[] =>
-  pattern.replace(/^\.\//, '').replace(/\/+$/, '').split('/').filter((s) => s !== '' && s !== '.');
+  pattern
+    .replace(/^\.\//, '')
+    .replace(/\/+$/, '')
+    .split('/')
+    .filter((s) => s !== '' && s !== '.');
 
 /** Every package directory matched by the workspace globs (negated `!globs` are excluded). */
 export async function findWorkspaceDirs(root: string, patterns: readonly string[]): Promise<string[]> {
@@ -134,7 +138,9 @@ export function sortByDependencies<T extends { name: string; dependencies: reado
     const s = state.get(pkg.name);
     if (s === 'done') return;
     if (s === 'visiting') {
-      throw new ShipeasyError(`Dependency cycle between workspace packages: ${[...trail, pkg.name].join(' → ')}`);
+      throw new ShipeasyError(
+        `Dependency cycle between workspace packages: ${[...trail, pkg.name].join(' → ')}`,
+      );
     }
     state.set(pkg.name, 'visiting');
     for (const dep of pkg.dependencies) {

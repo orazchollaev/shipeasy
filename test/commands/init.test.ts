@@ -12,7 +12,13 @@ import { createLogger } from '../../src/system/logger.ts';
 const logger = createLogger({ color: false, write: () => {} });
 
 describe('buildInitConfig', () => {
-  const facts = { name: 'demo', scripts: {}, packageManager: 'npm' as const, remote: undefined, branch: undefined };
+  const facts = {
+    name: 'demo',
+    scripts: {},
+    packageManager: 'npm' as const,
+    remote: undefined,
+    branch: undefined,
+  };
 
   it('stays empty for a bare project', () => {
     assert.deepEqual(buildInitConfig(facts), {});
@@ -24,7 +30,10 @@ describe('buildInitConfig', () => {
       packageManager: 'pnpm',
       scripts: { typecheck: 'tsc', test: 'vitest', build: 'tsup' },
     });
-    assert.deepEqual(cfg.hooks, { beforeBump: ['pnpm run typecheck', 'pnpm test'], afterBump: ['pnpm run build'] });
+    assert.deepEqual(cfg.hooks, {
+      beforeBump: ['pnpm run typecheck', 'pnpm test'],
+      afterBump: ['pnpm run build'],
+    });
   });
 
   it('ignores the placeholder npm test script', () => {
@@ -33,8 +42,17 @@ describe('buildInitConfig', () => {
   });
 
   it('enables GitHub releases for github remotes, access for scoped packages, branch guard for main', () => {
-    const cfg = buildInitConfig({ ...facts, name: '@me/demo', remote: 'git@github.com:me/demo.git', branch: 'main' });
-    assert.deepEqual(cfg, { git: { requireBranch: 'main' }, npm: { access: 'public' }, github: { release: true } });
+    const cfg = buildInitConfig({
+      ...facts,
+      name: '@me/demo',
+      remote: 'git@github.com:me/demo.git',
+      branch: 'main',
+    });
+    assert.deepEqual(cfg, {
+      git: { requireBranch: 'main' },
+      npm: { access: 'public' },
+      github: { release: true },
+    });
     assert.equal(buildInitConfig({ ...facts, remote: 'https://gitlab.com/me/demo.git' }).github, undefined);
     assert.equal(buildInitConfig({ ...facts, branch: 'feature/x' }).git, undefined);
   });

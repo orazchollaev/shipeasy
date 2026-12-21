@@ -23,7 +23,10 @@ describe('package manager', () => {
   });
 
   it('builds publish commands', () => {
-    assert.deepEqual(publishCommand('npm', { tag: undefined, access: false }), { file: 'npm', args: ['publish'] });
+    assert.deepEqual(publishCommand('npm', { tag: undefined, access: false }), {
+      file: 'npm',
+      args: ['publish'],
+    });
     assert.deepEqual(publishCommand('pnpm', { tag: 'beta', access: 'public' }), {
       file: 'pnpm',
       args: ['publish', '--no-git-checks', '--tag', 'beta', '--access', 'public'],

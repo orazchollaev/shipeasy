@@ -10,7 +10,10 @@ import * as git from '../vcs/git.ts';
 import { release, type ReleaseOptions, type ReleaseResult } from './release.ts';
 import { isReleaseType } from '../core/semver.ts';
 
-export interface WorkspaceReleaseOptions extends Omit<ReleaseOptions, 'executor' | 'scoped' | 'configRoot' | 'dependencyUpdates'> {
+export interface WorkspaceReleaseOptions extends Omit<
+  ReleaseOptions,
+  'executor' | 'scoped' | 'configRoot' | 'dependencyUpdates'
+> {
   /** Only release these packages (by name), plus the dependents that must follow. */
   filter?: readonly string[];
   /** Builds the executor for a package directory. Defaults to the real one. */
@@ -19,7 +22,11 @@ export interface WorkspaceReleaseOptions extends Omit<ReleaseOptions, 'executor'
 
 /** Per-package defaults: tags and commits are named after the package. */
 const WORKSPACE_DEFAULTS: ConfigInput = {
-  git: { tagName: '${name}@${version}', commitMessage: 'chore(release): ${name}@${version}', tagAnnotation: 'Release ${name}@${version}' },
+  git: {
+    tagName: '${name}@${version}',
+    commitMessage: 'chore(release): ${name}@${version}',
+    tagAnnotation: 'Release ${name}@${version}',
+  },
 };
 
 /**
@@ -44,9 +51,12 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   const publishable = all.filter((p) => !p.private);
   if (publishable.length === 0) throw new ShipeasyError('No public workspace packages to release.');
   for (const name of options.filter ?? []) {
-    if (!publishable.some((p) => p.name === name)) throw new ShipeasyError(`Unknown workspace package: ${name}`);
+    if (!publishable.some((p) => p.name === name))
+      throw new ShipeasyError(`Unknown workspace package: ${name}`);
   }
-  const candidates = options.filter?.length ? publishable.filter((p) => options.filter?.includes(p.name)) : publishable;
+  const candidates = options.filter?.length
+    ? publishable.filter((p) => options.filter?.includes(p.name))
+    : publishable;
 
   const config = resolveConfig(
     WORKSPACE_DEFAULTS,
@@ -65,13 +75,16 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     const tag = await git.latestTag(exec, render(config.git.tagName, { name: pkg.name, version: '*' }));
     const commits = parseCommits(await git.commitsSince(exec, tag, '.'));
     if (commits.length > 0) {
-      reasons.set(pkg.name, `${commits.length} commit${commits.length === 1 ? '' : 's'} since ${tag ?? 'the start'}`);
+      reasons.set(
+        pkg.name,
+        `${commits.length} commit${commits.length === 1 ? '' : 's'} since ${tag ?? 'the start'}`,
+      );
     }
   }
 
   // 2. dependents of released packages follow with a patch release
   const patchOnly = new Set<string>();
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const pkg of publishable) {
       if (reasons.has(pkg.name)) continue;
@@ -85,7 +98,8 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   }
 
   const selected = sortByDependencies(publishable.filter((p) => reasons.has(p.name)));
-  if (selected.length === 0) throw new ShipeasyError('Nothing to release: no workspace package changed since its last release.');
+  if (selected.length === 0)
+    throw new ShipeasyError('Nothing to release: no workspace package changed since its last release.');
 
   const label = (p: WorkspacePackage): string => `${p.name} (${relative(root, p.dir) || '.'})`;
   logger.info(`Workspace release plan (${selected.length} package${selected.length === 1 ? '' : 's'}):`);
@@ -100,7 +114,9 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   const released: Record<string, string> = {};
   for (const pkg of selected) {
     logger.step(`${pkg.name}`);
-    const updates = Object.fromEntries(pkg.dependencies.filter((d) => d in released).map((d) => [d, released[d] as string]));
+    const updates = Object.fromEntries(
+      pkg.dependencies.filter((d) => d in released).map((d) => [d, released[d] as string]),
+    );
     const { filter: _filter, createExecutor: _create, confirm: _confirm, ...rest } = options;
     const result = await release({
       ...rest,

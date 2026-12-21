@@ -132,7 +132,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     const source = config.github.repo || (inRepo ? await git.remoteUrl(exec) : undefined);
     ghRepo = (source && parseGithubRepo(source)) || undefined;
     if (!ghRepo) {
-      problem('GitHub release: could not determine the GitHub repository (set github.repo or add a github.com remote).');
+      problem(
+        'GitHub release: could not determine the GitHub repository (set github.repo or add a github.com remote).',
+      );
     }
     ghToken = await findGithubToken(options.env, config.github.tokenEnv, exec);
     if (!ghToken) {
@@ -146,7 +148,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
 
   // --- decide the version -------------------------------------------------
-  const commits = inRepo ? parseCommits(await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined)) : [];
+  const commits = inRepo
+    ? parseCommits(await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined))
+    : [];
   const { version, reason } = resolveVersion({
     current: pkg.version,
     increment: options.increment,
@@ -161,7 +165,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   const prereleaseId = parse(version)?.prerelease[0];
   const distTag =
-    config.npm.tag || (typeof prereleaseId === 'string' ? prereleaseId : prereleaseId === undefined ? undefined : 'next');
+    config.npm.tag ||
+    (typeof prereleaseId === 'string' ? prereleaseId : prereleaseId === undefined ? undefined : 'next');
 
   // --- plan ---------------------------------------------------------------
   const plan = [
@@ -170,7 +175,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
-    config.github.release && `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
+    config.github.release &&
+      `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
     config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
   ].filter((line): line is string => typeof line === 'string');
   logger.info('Release plan:');
@@ -219,7 +225,10 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     if (config.changelog.enabled) {
       const file = config.changelog.file;
       changedFiles.push(file);
-      await write(file, insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header));
+      await write(
+        file,
+        insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header),
+      );
     }
     if (dryRun) logger.info(`\n${changelog}\n`);
   }
@@ -267,7 +276,13 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     if (dryRun || !ghRepo) {
       logger.dry(`${ghToken ? 'create' : 'open in browser'} GitHub release "${name}" for tag ${tagName}`);
     } else if (!ghToken) {
-      githubRelease = newReleaseUrl({ ...ghRepo, tagName, name, body, prerelease: prereleaseId !== undefined });
+      githubRelease = newReleaseUrl({
+        ...ghRepo,
+        tagName,
+        name,
+        body,
+        prerelease: prereleaseId !== undefined,
+      });
       githubReleaseVia = 'browser';
       const opened = await (options.openUrl ?? openUrl)(githubRelease);
       logger.step(`Finish the GitHub release in your browser: ${githubRelease}`);
