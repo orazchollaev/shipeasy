@@ -407,19 +407,21 @@ src/
   vcs/        git.ts, github.ts       git operations, GitHub repo parsing and release API
   index.ts                            public API
 test/         mirrors src/ (node:test, includes integration tests on real temporary git repos)
-docs/         the documentation site (Vite, deployed on Vercel; never published to npm)
+docs/         the documentation site (Astro Starlight; never published to npm)
 ```
 
 ## Documentation site
 
-The docs live in [`docs/`](./docs) as a small, minimal Vite app (its own `package.json`) with a light/dark switch and five languages: English, Türkçe, Русский, Español and Deutsch. Pages are plain markdown in `docs/content/<lang>/`; a page missing in a language falls back to English, and every translation must keep the same heading structure as the English file (heading ids are taken from it, so `#anchor` links work in all languages). It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist), so `docs/` never reaches `node_modules` of your users — check with `npm pack --dry-run`.
+The docs live in [`docs/`](./docs): an [Astro](https://astro.build) + [Starlight](https://starlight.astro.build) site (its own `package.json` and `pnpm-lock.yaml`) with search, light/dark theme and five languages: English, Türkçe, Русский, Español and Deutsch. Every page is a real static HTML document with a canonical URL, `hreflang` alternates, Open Graph / Twitter tags, JSON-LD, a sitemap and `robots.txt`.
+
+Pages are markdown in `docs/src/content/docs/` (English at the top level, translations in `tr/`, `ru/`, `es/` and `de/`); each file has a `title` and a `description` in its frontmatter. It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist) — check with `pnpm pack --dry-run`.
 
 ```sh
-npm run docs:dev     # http://localhost:5173
-npm run docs:build   # static site in docs/dist
+pnpm docs:dev     # http://localhost:4321
+pnpm docs:build   # static site in docs/dist (pnpm --dir docs install first)
 ```
 
-**Deploy on Vercel:** import the GitHub repository and set **Root Directory** to `docs`. `docs/vercel.json` already sets the framework (Vite), build command and output directory. Every push to `main` redeploys.
+**Firebase Hosting:** copy `docs/.env.example` to `docs/.env.production`, then `cd docs && pnpm build && pnpm dlx firebase-tools deploy --only hosting`. **Vercel:** set **Root Directory** to `docs`; `docs/vercel.json` has the rest.
 
 ## Development
 
