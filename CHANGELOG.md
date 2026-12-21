@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 (2026-12-21)
+
+### Features
+
+- **docs:** rebuild the docs site on Astro Starlight with pnpm (c61f7cc)
+
+### Documentation
+
+- describe the Astro docs site in the README (55c4f0e)
+
 ## 0.3.0 (2026-12-21)
 
 ### Features
