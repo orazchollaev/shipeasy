@@ -1,6 +1,6 @@
 # shipeasy
 
-Zero-dependency, type-safe release automation for npm and pnpm packages — a small, modular alternative to `release-it`.
+Zero-dependency, type-safe release automation for npm and pnpm packages and Go modules — a small, modular alternative to `release-it`.
 
 One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
 
@@ -14,6 +14,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Changelog](#changelog)
 - [GitHub releases](#github-releases)
 - [Monorepos](#monorepos)
+- [Go modules](#go-modules)
 - [pnpm and npm](#pnpm-and-npm)
 - [Hooks](#hooks)
 - [CLI reference](#cli-reference)
@@ -248,6 +249,16 @@ Workspaces come from `pnpm-workspace.yaml` or the `workspaces` field of the root
 - Private packages are skipped. One confirmation is asked for the whole plan. The shared config is read from the repository root.
 
 With `--workspaces` the increment must be a release type (or `auto`), not an exact version. Programmatic: `releaseWorkspaces(options)`.
+
+## Go modules
+
+shipeasy releases Go modules too. Go has no version file: the version is the git tag, and publishing is pushing the tag. Everything else (conventional commits, changelog, GitHub release, hooks, `--dry-run`) works as for npm.
+
+- **Detection:** a versioned `package.json` means npm, otherwise a `go.mod` means Go. Force it with `"ecosystem": "go"`.
+- **Version:** read from the latest `v*` tag (`0.0.0` before the first one). Nothing is published to npm.
+- **Publishing:** commit the changelog, tag, push, then ask the Go module proxy for the new version (`go list -m module@version`). Disable with `"go": { "warmProxy": false }`.
+- **Major 2+:** the module path must end in `/vN`, so shipeasy rewrites the `module` line of `go.mod` and warns you to update your import paths.
+- **`go.work`:** `shipeasy --workspaces` releases each `use`d module on its own, tagged `dir/vX.Y.Z` (root module: `vX.Y.Z`). Nested modules do not count towards the module above them.
 
 ## pnpm and npm
 

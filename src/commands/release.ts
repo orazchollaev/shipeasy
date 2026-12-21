@@ -12,7 +12,14 @@ import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } 
 import { createLogger, type Logger } from '../system/logger.ts';
 import { detectPackageManager, publishCommand } from '../package/pm.ts';
 import { parse } from '../core/semver.ts';
-import { readPackage, setDependencyVersions, setLockVersion, setVersion } from '../package/pkg.ts';
+import { detectEcosystem, readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
+import {
+  readPackage,
+  type PackageInfo,
+  setDependencyVersions,
+  setLockVersion,
+  setVersion,
+} from '../package/pkg.ts';
 import { render } from '../core/template.ts';
 import { resolveVersion } from '../core/version.ts';
 
@@ -39,6 +46,8 @@ export interface ReleaseOptions {
   openUrl?: (url: string) => Promise<boolean>;
   /** Monorepo: only commits that touched `cwd` count (used by the workspaces release). */
   scoped?: boolean;
+  /** With `scoped`: sub-directories (relative to `cwd`) whose commits do not count, e.g. nested Go modules. */
+  excludePaths?: readonly string[];
   /** Monorepo: where the shared config lives, when it is not `cwd`. */
   configRoot?: string;
   /** Config defaults, applied below the config file and the overrides. */
@@ -78,20 +87,27 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   const exec = options.executor ?? createExecutor({ cwd, dryRun, logger });
   const now = options.now ?? (() => new Date());
 
-  const pkg = await readPackage(cwd);
   const config: ShipeasyConfig = resolveConfig(
     options.defaults ?? {},
     await loadConfig(resolve(options.configRoot ?? cwd), options.configPath),
     options.config ?? {},
   );
 
-  const pm = detectPackageManager(cwd, config.packageManager, pkg.raw);
-  if (pkg.private && config.npm.publish) {
+  // Go modules have no version file: the version is the latest git tag, and publishing is pushing the tag.
+  const isGo = detectEcosystem(cwd, config.ecosystem) === 'go';
+  let pkg: PackageInfo = isGo
+    ? { name: await readModulePath(cwd), version: '0.0.0', private: false, raw: '' }
+    : await readPackage(cwd);
+  if (isGo && !config.git.tag) throw new ShipeasyError('Go releases are made by git tag; enable git.tag.');
+
+  const pm = isGo ? 'npm' : detectPackageManager(cwd, config.packageManager, pkg.raw);
+  if (!isGo && pkg.private && config.npm.publish) {
     logger.warn(`"${pkg.name}" is private; skipping publish.`);
     config.npm.publish = false;
   }
 
   // --- preflight ----------------------------------------------------------
+  if (isGo) config.npm.publish = false;
   const gitWrites = config.git.commit || config.git.tag || config.git.push;
   const inRepo = await git.isGitRepo(exec);
   if (gitWrites && !inRepo) {
@@ -123,6 +139,13 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     }
     latestTag = await git.latestTag(exec, tagPattern);
   }
+  if (isGo) {
+    if (!inRepo) throw new ShipeasyError('Go releases need a git repository: the version is the git tag.');
+    pkg = {
+      ...pkg,
+      version: (latestTag && versionFromTag(latestTag, config.git.tagName, pkg.name)) || '0.0.0',
+    };
+  }
   const doPush = config.git.push && remote && gitWrites;
 
   // GitHub release: needs a github.com repo and a token, so check before changing anything.
@@ -149,7 +172,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   // --- decide the version -------------------------------------------------
   const commits = inRepo
-    ? parseCommits(await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined))
+    ? parseCommits(
+        await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined, options.excludePaths),
+      )
     : [];
   const { version, reason } = resolveVersion({
     current: pkg.version,
@@ -163,6 +188,10 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     problem(`Tag ${tagName} already exists.`);
   }
 
+  // Go: major version 2+ must be part of the module path (module example.com/app/v2).
+  const goMod = isGo ? await readIfExists(join(cwd, 'go.mod')) : undefined;
+  const moduleChange = goMod === undefined ? undefined : setModuleMajor(goMod, version);
+
   const prereleaseId = parse(version)?.prerelease[0];
   const distTag =
     config.npm.tag ||
@@ -172,12 +201,18 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   const plan = [
     `${pkg.name}: ${pkg.version} → ${version} (${reason})`,
     config.changelog.enabled && `update ${config.changelog.file}`,
+    moduleChange && `go.mod: module ${moduleChange.from} → ${moduleChange.to}`,
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
     config.github.release &&
       `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
     config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
+    isGo && `Go modules are published by their tag: ${tagName}${doPush ? '' : ' (push it yourself)'}`,
+    isGo &&
+      doPush &&
+      config.go.warmProxy &&
+      `ask the Go proxy for ${moduleChange?.to ?? pkg.name}@v${version}`,
   ].filter((line): line is string => typeof line === 'string');
   logger.info('Release plan:');
   for (const line of plan) logger.info(`  • ${line}`);
@@ -197,16 +232,27 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   await runHooks(config.hooks.beforeBump);
 
-  const changedFiles = ['package.json'];
-  await write(
-    'package.json',
-    setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
-  );
+  const changedFiles: string[] = [];
+  if (isGo) {
+    if (moduleChange) {
+      changedFiles.push('go.mod');
+      await write('go.mod', moduleChange.text);
+      logger.warn(
+        `The module path changed to ${moduleChange.to}: update the import paths in your code (and in modules that import this one).`,
+      );
+    }
+  } else {
+    changedFiles.push('package.json');
+    await write(
+      'package.json',
+      setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
+    );
 
-  const lock = await readIfExists(join(cwd, 'package-lock.json'));
-  if (lock !== undefined) {
-    changedFiles.push('package-lock.json');
-    await write('package-lock.json', setLockVersion(lock, version));
+    const lock = await readIfExists(join(cwd, 'package-lock.json'));
+    if (lock !== undefined) {
+      changedFiles.push('package-lock.json');
+      await write('package-lock.json', setLockVersion(lock, version));
+    }
   }
 
   let changelog: string | undefined;
@@ -240,7 +286,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   let pushed = false;
   let published = false;
 
-  if (config.git.commit) {
+  if (config.git.commit && changedFiles.length > 0) {
     await git.add(exec, changedFiles);
     await git.commit(exec, render(config.git.commitMessage, vars));
     committed = true;
@@ -257,6 +303,17 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     const { file, args } = publishCommand(pm, { tag: distTag || undefined, access: config.npm.access });
     await exec.write(file, args);
     published = true;
+  }
+  if (isGo && pushed) {
+    published = true; // pushing the tag is what publishes a Go module
+    if (config.go.warmProxy) {
+      // Best effort: the tag is already public, the proxy would fetch it on the first request anyway.
+      try {
+        await exec.write('go', ['list', '-m', `${moduleChange?.to ?? pkg.name}@v${version}`]);
+      } catch (error) {
+        logger.warn(`Could not warm the Go proxy: ${(error as Error).message.split('\n')[0]}`);
+      }
+    }
   }
 
   let githubRelease: string | undefined;

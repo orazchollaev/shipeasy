@@ -62,6 +62,11 @@ export interface ChangelogConfig {
   commitUrl: string | false;
 }
 
+export interface GoConfig {
+  /** After pushing the tag, ask the Go module proxy for it so it is available right away. */
+  warmProxy: boolean;
+}
+
 export interface HooksConfig {
   /** Shell commands run before any file is changed. */
   beforeBump: string[];
@@ -72,12 +77,15 @@ export interface HooksConfig {
 
 export interface ShipeasyConfig {
   preid: string;
+  /** What is being released. `auto`: npm when there is a versioned package.json, else Go (go.mod). */
+  ecosystem: 'auto' | 'npm' | 'go';
   /** Which tool publishes the package. `auto` detects pnpm or npm. */
   packageManager: 'auto' | 'npm' | 'pnpm';
   git: GitConfig;
   npm: NpmConfig;
   changelog: ChangelogConfig;
   github: GithubConfig;
+  go: GoConfig;
   hooks: HooksConfig;
 }
 
@@ -89,6 +97,7 @@ export type ConfigInput = DeepPartial<ShipeasyConfig>;
 
 export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
   preid: 'beta',
+  ecosystem: 'auto',
   packageManager: 'auto',
   git: {
     commit: true,
@@ -127,6 +136,7 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     tokenEnv: 'GITHUB_TOKEN',
     repo: false,
   },
+  go: { warmProxy: true },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -152,6 +162,7 @@ const SCHEMA: Schema = {
   type: 'object',
   fields: {
     preid: str,
+    ecosystem: { type: 'oneOf', values: ['auto', 'npm', 'go'] },
     packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm'] },
     git: {
       type: 'object',
@@ -199,6 +210,7 @@ const SCHEMA: Schema = {
         repo: { type: 'stringOrFalse' },
       },
     },
+    go: { type: 'object', fields: { warmProxy: bool } },
     hooks: {
       type: 'object',
       fields: { beforeBump: strings, afterBump: strings, afterRelease: strings },

@@ -136,6 +136,16 @@ Workspace'ler `pnpm-workspace.yaml` veya kök `package.json`'daki `workspaces` a
 
 `--workspaces` ile artım türü (`minor` vb.) verilebilir, kesin sürüm (`2.0.0`) verilemez.
 
+## Go modülleri
+
+shipeasy Go modüllerini de yayınlar. Go'da sürüm dosyası yoktur: sürüm git tag'idir, yayınlamak tag'i push etmektir. Geri kalan her şey (conventional commit, changelog, GitHub release, hook'lar, `--dry-run`) npm ile aynıdır.
+
+- **Tespit:** sürümlü `package.json` varsa npm, yoksa `go.mod` varsa Go. `"ecosystem": "go"` ile zorlanır.
+- **Sürüm:** son `v*` tag'inden okunur (ilk tag'den önce `0.0.0`). npm'e hiçbir şey yayınlanmaz.
+- **Yayın:** changelog commit'i, tag, push; ardından Go modül proxy'sinden yeni sürüm istenir (`go list -m module@version`). `"go": { "warmProxy": false }` ile kapatılır.
+- **Major 2+:** modül yolu `/vN` ile bitmeli; shipeasy `go.mod` içindeki `module` satırını yeniden yazar ve import yollarını güncellemen için uyarır.
+- **`go.work`:** `shipeasy --workspaces` her `use` modülünü ayrı yayınlar, tag `dir/vX.Y.Z` (kök modül: `vX.Y.Z`). İç içe modüller üsttekinin sayımına girmez.
+
 ## pnpm / npm
 
 `packageManager` ayarı (`auto` varsayılan) sırayla şuna bakar: `package.json` içindeki `"packageManager": "pnpm@..."` alanı → `pnpm-lock.yaml` → yoksa npm. Elle zorlamak için config'e `"packageManager": "pnpm"` yaz.

@@ -56,8 +56,12 @@ export async function commitsSince(
   exec: Executor,
   since: string | undefined,
   path?: string,
+  exclude: readonly string[] = [],
 ): Promise<RawCommit[]> {
-  const range = [...(since ? [`${since}..HEAD`] : []), ...(path ? ['--', path] : [])];
+  const range = [
+    ...(since ? [`${since}..HEAD`] : []),
+    ...(path ? ['--', path, ...exclude.map((e) => `:(exclude)${e}`)] : []),
+  ];
   let out: string;
   try {
     out = await git(exec, 'log', '--format=%H%x1f%s%x1f%b%x1e', ...range);

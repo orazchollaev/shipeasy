@@ -3,7 +3,13 @@ import { loadConfig, resolveConfig, type ConfigInput } from '../config/config.ts
 import { ShipeasyError } from '../core/errors.ts';
 import { parseCommits } from '../core/conventional.ts';
 import { render } from '../core/template.ts';
-import { discoverWorkspaces, sortByDependencies, type WorkspacePackage } from '../package/workspaces.ts';
+import { detectEcosystem } from '../package/go.ts';
+import {
+  discoverGoModules,
+  discoverWorkspaces,
+  sortByDependencies,
+  type WorkspacePackage,
+} from '../package/workspaces.ts';
 import { createExecutor, type Executor } from '../system/exec.ts';
 import { createLogger } from '../system/logger.ts';
 import * as git from '../vcs/git.ts';
@@ -47,7 +53,31 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     );
   }
 
-  const all = await discoverWorkspaces(root);
+  const config = resolveConfig(
+    WORKSPACE_DEFAULTS,
+    await loadConfig(root, options.configPath),
+    options.config ?? {},
+  );
+
+  const isGo = detectEcosystem(root, config.ecosystem) === 'go';
+  // Go tags a module in a sub-directory as "<dir>/vX.Y.Z"; the root module is plain "vX.Y.Z".
+  const tagNameFor = (pkg: WorkspacePackage): string => {
+    if (!isGo) return config.git.tagName;
+    const dir = relative(root, pkg.dir).replace(/\\/g, '/');
+    return dir === '' ? 'v${version}' : `${dir}/v` + '${version}';
+  };
+
+  // Go: a nested module is not part of the module above it, so its commits do not count there.
+  const nestedOf = (pkg: WorkspacePackage): string[] =>
+    isGo
+      ? all
+          .filter(
+            (o) => o !== pkg && relative(pkg.dir, o.dir) !== '' && !relative(pkg.dir, o.dir).startsWith('..'),
+          )
+          .map((o) => relative(pkg.dir, o.dir).replace(/\\/g, '/'))
+      : [];
+
+  const all = isGo ? await discoverGoModules(root) : await discoverWorkspaces(root);
   const publishable = all.filter((p) => !p.private);
   if (publishable.length === 0) throw new ShipeasyError('No public workspace packages to release.');
   for (const name of options.filter ?? []) {
@@ -58,12 +88,6 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     ? publishable.filter((p) => options.filter?.includes(p.name))
     : publishable;
 
-  const config = resolveConfig(
-    WORKSPACE_DEFAULTS,
-    await loadConfig(root, options.configPath),
-    options.config ?? {},
-  );
-
   // 1. which packages changed on their own?
   const reasons = new Map<string, string>();
   for (const pkg of candidates) {
@@ -72,8 +96,8 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
       continue;
     }
     const exec = makeExecutor(pkg.dir);
-    const tag = await git.latestTag(exec, render(config.git.tagName, { name: pkg.name, version: '*' }));
-    const commits = parseCommits(await git.commitsSince(exec, tag, '.'));
+    const tag = await git.latestTag(exec, render(tagNameFor(pkg), { name: pkg.name, version: '*' }));
+    const commits = parseCommits(await git.commitsSince(exec, tag, '.', nestedOf(pkg)));
     if (commits.length > 0) {
       reasons.set(
         pkg.name,
@@ -123,7 +147,11 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
       cwd: pkg.dir,
       configRoot: root,
       scoped: true,
+      excludePaths: nestedOf(pkg),
       defaults: WORKSPACE_DEFAULTS,
+      ...(isGo && {
+        config: { ...options.config, git: { ...options.config?.git, tagName: tagNameFor(pkg) } },
+      }),
       executor: makeExecutor(pkg.dir),
       dependencyUpdates: updates,
       increment: patchOnly.has(pkg.name) && !explicit ? 'patch' : inc,

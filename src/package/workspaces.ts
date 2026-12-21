@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { ShipeasyError } from '../core/errors.ts';
+import { parseGoWork, readModulePath } from './go.ts';
 import { dependencyNames, parsePackage } from './pkg.ts';
 
 export interface WorkspacePackage {
@@ -152,4 +153,24 @@ export function sortByDependencies<T extends { name: string; dependencies: reado
   };
   for (const pkg of packages) visit(pkg, []);
   return sorted;
+}
+
+/** The modules of a Go workspace (`use` lines of go.work). Go modules do not depend on each other here. */
+export async function discoverGoModules(root: string): Promise<WorkspacePackage[]> {
+  const path = join(root, 'go.work');
+  if (!existsSync(path)) {
+    throw new ShipeasyError('No go.work found. Add one (`go work init`) or run without --workspaces.');
+  }
+  const dirs = parseGoWork(await readFile(path, 'utf8')).map((d) => resolve(root, d));
+  const modules = await Promise.all(
+    dirs.map(async (dir) => ({
+      name: await readModulePath(dir),
+      version: '0.0.0',
+      private: false,
+      dir,
+      dependencies: [] as string[],
+    })),
+  );
+  if (modules.length === 0) throw new ShipeasyError('go.work has no `use` entries.');
+  return modules;
 }
