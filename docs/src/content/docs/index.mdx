@@ -1,0 +1,53 @@
+---
+title: "Release in one command"
+description: "Zero-dependency, type-safe release automation for npm, pnpm and Go modules. One command bumps the version, writes the changelog, tags, pushes and publishes."
+template: splash
+hero:
+  tagline: "Zero-dependency, type-safe release automation for npm, pnpm and Go: bump, changelog, git tag, push and publish."
+  actions:
+    - text: "Get started"
+      link: /getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/shiftfndev-stack/shipeasy
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="Conventional commits" icon="approve-check">
+    The next version and the changelog come straight from your commit history.
+  </Card>
+  <Card title="Dry run first" icon="magnifier">
+    See every step and the changelog before anything changes.
+  </Card>
+  <Card title="Monorepo ready" icon="random">
+    Each workspace package gets its own version, tag and changelog.
+  </Card>
+  <Card title="npm, pnpm and Go" icon="rocket">
+    Publish to npm, or release Go modules by tag, with the same workflow.
+  </Card>
+</CardGrid>
+
+## Install
+
+<Tabs syncKey="pm">
+  <TabItem label="pnpm">
+
+```sh
+pnpm add -D shipeasy
+pnpm exec shipeasy --dry-run
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```sh
+npm install -D shipeasy
+npx shipeasy --dry-run
+```
+
+  </TabItem>
+</Tabs>

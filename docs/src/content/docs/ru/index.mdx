@@ -1,0 +1,53 @@
+---
+title: "Релиз одной командой"
+description: "Типобезопасная автоматизация релизов для npm, pnpm и модулей Go без зависимостей. Одна команда повышает версию, пишет changelog, ставит тег, делает push и публикует."
+template: splash
+hero:
+  tagline: "Типобезопасная автоматизация релизов для npm, pnpm и Go без зависимостей: версия, changelog, git-тег, push и публикация."
+  actions:
+    - text: "Начать"
+      link: /ru/getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/shiftfndev-stack/shipeasy
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="Conventional commits" icon="approve-check">
+    Следующая версия и changelog берутся прямо из истории коммитов.
+  </Card>
+  <Card title="Сначала dry run" icon="magnifier">
+    Посмотрите все шаги и changelog, пока ничего не изменилось.
+  </Card>
+  <Card title="Поддержка монорепо" icon="random">
+    У каждого пакета свои версия, тег и changelog.
+  </Card>
+  <Card title="npm, pnpm и Go" icon="rocket">
+    Публикуйте в npm или выпускайте модули Go по тегу — тот же процесс.
+  </Card>
+</CardGrid>
+
+## Установка
+
+<Tabs syncKey="pm">
+  <TabItem label="pnpm">
+
+```sh
+pnpm add -D shipeasy
+pnpm exec shipeasy --dry-run
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```sh
+npm install -D shipeasy
+npx shipeasy --dry-run
+```
+
+  </TabItem>
+</Tabs>

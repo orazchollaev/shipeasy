@@ -1,0 +1,19 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+---
+
+<Default {...Astro.props}><slot /></Default>
+
+{/* Old hash-routed links (#/tr/cli) now live on real URLs. */}
+<script is:inline>
+  (function () {
+    var m = /^#\/(en|tr|ru|es|de)\/?([\w-]*)/.exec(location.hash);
+    if (!m) return;
+    var slug = m[2] === 'index' ? 'getting-started' : m[2];
+    location.replace((m[1] === 'en' ? '/' : '/' + m[1] + '/') + (slug ? slug + '/' : ''));
+  })();
+</script>
+
+<script>
+  import '../analytics';
+</script>

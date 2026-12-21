@@ -1,0 +1,53 @@
+---
+title: "Publica con un solo comando"
+description: "Automatización de releases sin dependencias y con tipos para npm, pnpm y módulos de Go. Un comando sube la versión, escribe el changelog, etiqueta, hace push y publica."
+template: splash
+hero:
+  tagline: "Automatización de releases sin dependencias y con tipos para npm, pnpm y Go: versión, changelog, etiqueta git, push y publicación."
+  actions:
+    - text: "Empezar"
+      link: /es/getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/shiftfndev-stack/shipeasy
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="Conventional commits" icon="approve-check">
+    La siguiente versión y el changelog salen directamente del historial de commits.
+  </Card>
+  <Card title="Primero un dry run" icon="magnifier">
+    Mira cada paso y el changelog antes de que cambie nada.
+  </Card>
+  <Card title="Listo para monorepos" icon="random">
+    Cada paquete tiene su propia versión, etiqueta y changelog.
+  </Card>
+  <Card title="npm, pnpm y Go" icon="rocket">
+    Publica en npm o lanza módulos de Go por etiqueta, con el mismo flujo.
+  </Card>
+</CardGrid>
+
+## Instalación
+
+<Tabs syncKey="pm">
+  <TabItem label="pnpm">
+
+```sh
+pnpm add -D shipeasy
+pnpm exec shipeasy --dry-run
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```sh
+npm install -D shipeasy
+npx shipeasy --dry-run
+```
+
+  </TabItem>
+</Tabs>

@@ -1,0 +1,53 @@
+---
+title: "Tek komutla release"
+description: "npm, pnpm ve Go modülleri için sıfır bağımlılıklı, tip güvenli release otomasyonu. Tek komut sürümü artırır, changelog yazar, tag atar, push eder ve yayınlar."
+template: splash
+hero:
+  tagline: "npm, pnpm ve Go için sıfır bağımlılıklı, tip güvenli release otomasyonu: sürüm, changelog, git tag, push ve publish."
+  actions:
+    - text: "Başla"
+      link: /tr/getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/shiftfndev-stack/shipeasy
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="Conventional commit" icon="approve-check">
+    Sonraki sürüm ve changelog doğrudan commit geçmişinden çıkar.
+  </Card>
+  <Card title="Önce dry run" icon="magnifier">
+    Bir şey değişmeden önce tüm adımları ve changelog’u gör.
+  </Card>
+  <Card title="Monorepo desteği" icon="random">
+    Her workspace paketinin kendi sürümü, tag’i ve changelog’u olur.
+  </Card>
+  <Card title="npm, pnpm ve Go" icon="rocket">
+    Aynı akışla npm’e yayınla ya da Go modüllerini tag ile release et.
+  </Card>
+</CardGrid>
+
+## Kurulum
+
+<Tabs syncKey="pm">
+  <TabItem label="pnpm">
+
+```sh
+pnpm add -D shipeasy
+pnpm exec shipeasy --dry-run
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```sh
+npm install -D shipeasy
+npx shipeasy --dry-run
+```
+
+  </TabItem>
+</Tabs>

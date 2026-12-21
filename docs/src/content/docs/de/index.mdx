@@ -1,0 +1,53 @@
+---
+title: "Release mit einem Befehl"
+description: "Typsichere Release-Automatisierung für npm, pnpm und Go-Module ohne Abhängigkeiten. Ein Befehl erhöht die Version, schreibt das Changelog, setzt den Tag, pusht und veröffentlicht."
+template: splash
+hero:
+  tagline: "Typsichere Release-Automatisierung für npm, pnpm und Go ohne Abhängigkeiten: Version, Changelog, Git-Tag, Push und Veröffentlichung."
+  actions:
+    - text: "Loslegen"
+      link: /de/getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/shiftfndev-stack/shipeasy
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+  <Card title="Conventional Commits" icon="approve-check">
+    Die nächste Version und das Changelog ergeben sich aus der Commit-Historie.
+  </Card>
+  <Card title="Erst ein Dry Run" icon="magnifier">
+    Sieh jeden Schritt und das Changelog, bevor sich etwas ändert.
+  </Card>
+  <Card title="Monorepo-fähig" icon="random">
+    Jedes Workspace-Paket bekommt eigene Version, eigenen Tag und eigenes Changelog.
+  </Card>
+  <Card title="npm, pnpm und Go" icon="rocket">
+    Auf npm veröffentlichen oder Go-Module per Tag releasen, im selben Ablauf.
+  </Card>
+</CardGrid>
+
+## Installation
+
+<Tabs syncKey="pm">
+  <TabItem label="pnpm">
+
+```sh
+pnpm add -D shipeasy
+pnpm exec shipeasy --dry-run
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```sh
+npm install -D shipeasy
+npx shipeasy --dry-run
+```
+
+  </TabItem>
+</Tabs>
