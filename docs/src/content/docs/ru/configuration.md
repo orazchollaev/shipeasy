@@ -44,3 +44,15 @@ description: "Размещайте опции в .shipeasy.json или под к
   "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
 }
 ```
+
+## Поддержка редакторов
+
+У файла конфигурации есть JSON Schema с описанием и значением по умолчанию для каждой опции. `shipeasy init` добавляет строку `$schema` сам; добавьте её в существующий файл, чтобы получить автодополнение и проверку в VS Code и других редакторах:
+
+```json
+{
+  "$schema": "https://shipeasy.web.app/schema.json"
+}
+```
+
+Тот же файл поставляется в пакете как `shipeasy/schema.json`.

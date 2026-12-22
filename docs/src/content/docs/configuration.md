@@ -44,3 +44,15 @@ Example for a pnpm monorepo-less project released from `main` with a GitHub-link
   "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
 }
 ```
+
+## Editor support
+
+The config file has a JSON Schema with a description and the default of every option. `shipeasy init` adds the `$schema` line for you; add it to an existing file to get completion and validation in VS Code and other editors:
+
+```json
+{
+  "$schema": "https://shipeasy.web.app/schema.json"
+}
+```
+
+The same file ships in the package as `shipeasy/schema.json`.

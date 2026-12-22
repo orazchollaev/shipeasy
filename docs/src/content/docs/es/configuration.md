@@ -44,3 +44,15 @@ Ejemplo para un proyecto con pnpm, sin monorepo, que se lanza desde `main` y con
   "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
 }
 ```
+
+## Soporte de editores
+
+El archivo de configuración tiene un JSON Schema con la descripción y el valor por defecto de cada opción. `shipeasy init` añade la línea `$schema` por ti; añádela a un archivo existente para obtener autocompletado y validación en VS Code y otros editores:
+
+```json
+{
+  "$schema": "https://shipeasy.web.app/schema.json"
+}
+```
+
+El mismo archivo se incluye en el paquete como `shipeasy/schema.json`.

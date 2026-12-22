@@ -44,3 +44,15 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
   "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
 }
 ```
+
+## Editör desteği
+
+Config dosyasının, her seçeneğin açıklamasını ve varsayılanını içeren bir JSON Schema'sı vardır. `shipeasy init` `$schema` satırını senin için ekler; mevcut bir dosyaya eklersen VS Code ve diğer editörlerde otomatik tamamlama ve doğrulama alırsın:
+
+```json
+{
+  "$schema": "https://shipeasy.web.app/schema.json"
+}
+```
+
+Aynı dosya pakette `shipeasy/schema.json` olarak da gelir.

@@ -7,3 +7,4 @@ dist
 .firebase/
 *.log
 .astro/
+docs/public/schema.json

@@ -43,7 +43,7 @@ export default defineConfig({
         },
         {
           ...group('Guides', 'Rehberler', 'Руководства', 'Guías', 'Anleitungen'),
-          items: ['changelog', 'github-releases', 'monorepos', 'go', 'package-managers', 'hooks'],
+          items: ['changelog', 'github-releases', 'monorepos', 'go', 'recovery', 'package-managers', 'hooks'],
         },
         {
           ...group('Reference', 'Referans', 'Справочник', 'Referencia', 'Referenz'),

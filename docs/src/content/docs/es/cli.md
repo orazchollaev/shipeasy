@@ -16,6 +16,7 @@ shipeasy [increment] [options]
 | `-c, --config <file>` | Usa este archivo de configuración |
 | `-w, --workspaces` | Monorepo: publica cada paquete modificado por separado |
 | `--filter <name>` | (con `--workspaces`) solo este paquete; repetible |
+| `--resume` | Continúa el release interrumpido desde el paso en el que se detuvo |
 | `--no-git` | Omite commit, tag y push |
 | `--no-push` | Omite solo el push |
 | `--no-npm` | Omite la publicación |
@@ -23,6 +24,7 @@ shipeasy [increment] [options]
 | `--github-release` / `--no-github-release` | Crea (u omite) el release de GitHub en esta ejecución |
 | `--verbose` | Imprime cada comando que se ejecuta |
 | `init` (comando) | Crea `.shipeasy.json`; agrega `--force` para sobrescribir |
+| `undo` (comando) | Revierte el último release; `--deprecate` también depreca la versión en npm |
 | `-v, --version` / `-h, --help` | |
 
 El código de salida es `0` si todo sale bien, `1` si falla y `130` cuando rechazas la confirmación.
