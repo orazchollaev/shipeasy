@@ -105,3 +105,49 @@ export async function push(exec: Executor): Promise<string> {
   const branch = await currentBranch(exec);
   return exec.write('git', ['push', '--follow-tags', '--set-upstream', remote, branch]);
 }
+
+/** Commit HEAD points to, or undefined in a repository without commits. */
+export async function headSha(exec: Executor): Promise<string | undefined> {
+  try {
+    return (await git(exec, 'rev-parse', 'HEAD')).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Absolute path of the .git directory. */
+export async function gitDir(exec: Executor): Promise<string> {
+  return (await git(exec, 'rev-parse', '--absolute-git-dir')).trim();
+}
+
+/** Path of the working directory relative to the repository root, with a trailing slash ("" at the root). */
+export async function repoPrefix(exec: Executor): Promise<string> {
+  return (await git(exec, 'rev-parse', '--show-prefix')).trim();
+}
+
+/** "origin", else the first remote. */
+export async function defaultRemote(exec: Executor): Promise<string | undefined> {
+  const remotes = (await git(exec, 'remote')).split(/\s+/).filter(Boolean);
+  return remotes.includes('origin') ? 'origin' : remotes[0];
+}
+
+export const deleteTag = (exec: Executor, name: string): Promise<string> =>
+  exec.write('git', ['tag', '-d', name]);
+
+export const deleteRemoteTag = (exec: Executor, remote: string, name: string): Promise<string> =>
+  exec.write('git', ['push', remote, '--delete', name]);
+
+export const resetHard = (exec: Executor, sha: string): Promise<string> =>
+  exec.write('git', ['reset', '--hard', sha]);
+
+export const revertCommit = (exec: Executor, sha: string): Promise<string> =>
+  exec.write('git', ['revert', '--no-edit', sha]);
+
+export const restoreFiles = (exec: Executor, files: readonly string[]): Promise<string> =>
+  exec.write('git', ['checkout', 'HEAD', '--', ...files]);
+
+export const unstage = (exec: Executor, files: readonly string[]): Promise<string> =>
+  exec.write('git', ['reset', '-q', '--', ...files]);
+
+/** Plain `git push` of the current branch (used after a revert). */
+export const pushBranch = (exec: Executor): Promise<string> => exec.write('git', ['push']);

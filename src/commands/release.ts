@@ -22,6 +22,7 @@ import {
 } from '../package/pkg.ts';
 import { render } from '../core/template.ts';
 import { resolveVersion } from '../core/version.ts';
+import { journalPath, readJournal, STEPS, writeJournal, type Journal, type Step } from '../vcs/journal.ts';
 
 export interface ReleaseOptions {
   cwd?: string;
@@ -45,6 +46,8 @@ export interface ReleaseOptions {
   /** Opens a URL in the browser (used when there is no GitHub token). Defaults to the OS opener. */
   openUrl?: (url: string) => Promise<boolean>;
   /** Monorepo: only commits that touched `cwd` count (used by the workspaces release). */
+  /** Continue the release that was interrupted (see `shipeasy undo` to roll it back instead). */
+  resume?: boolean;
   scoped?: boolean;
   /** With `scoped`: sub-directories (relative to `cwd`) whose commits do not count, e.g. nested Go modules. */
   excludePaths?: readonly string[];
@@ -120,12 +123,27 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     logger.warn(`${message} (ignored in dry-run)`);
   };
 
+  // A release that did not finish must be resumed or undone first (state lives in .git/shipeasy).
+  const jPath = inRepo && gitWrites ? await journalPath(exec) : undefined;
+  const previous = jPath ? await readJournal(jPath) : undefined;
+  let resumeState: Journal | undefined;
+  if (options.resume) {
+    if (!previous || previous.completed) {
+      throw new ShipeasyError('Nothing to resume: there is no unfinished release in this directory.');
+    }
+    resumeState = previous;
+  } else if (previous && !previous.completed) {
+    problem(
+      `The release of ${previous.name}@${previous.version} did not finish (last step done: ${previous.done.at(-1) ?? 'none'}). Run \`shipeasy --resume\` to continue or \`shipeasy undo\` to roll it back.`,
+    );
+  }
+
   const tagPattern = render(config.git.tagName, { name: pkg.name, version: '*' });
   let latestTag: string | undefined;
   let remote = false;
   if (inRepo) {
     if (gitWrites) {
-      if (config.git.requireCleanDir && !(await git.isClean(exec))) {
+      if (config.git.requireCleanDir && !options.resume && !(await git.isClean(exec))) {
         problem('Working directory is not clean. Commit or stash your changes first.');
       }
       if (config.git.requireBranch) {
@@ -171,20 +189,28 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   }
 
   // --- decide the version -------------------------------------------------
-  const commits = inRepo
-    ? parseCommits(
-        await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined, options.excludePaths),
-      )
-    : [];
-  const { version, reason } = resolveVersion({
-    current: pkg.version,
-    increment: options.increment,
-    preid: config.preid,
-    commits,
-  });
+  if (resumeState) {
+    // Resuming: the release already moved HEAD, the tag and the version file; trust the journal.
+    latestTag = resumeState.previousTag;
+    pkg = { ...pkg, version: resumeState.previousVersion };
+  }
+  const commits =
+    resumeState || !inRepo
+      ? []
+      : parseCommits(
+          await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined, options.excludePaths),
+        );
+  const { version, reason } = resumeState
+    ? { version: resumeState.version, reason: 'resuming an unfinished release' }
+    : resolveVersion({
+        current: pkg.version,
+        increment: options.increment,
+        preid: config.preid,
+        commits,
+      });
   const vars = { name: pkg.name, version, latestVersion: pkg.version };
-  const tagName = render(config.git.tagName, vars);
-  if (config.git.tag && inRepo && (await git.tagExists(exec, tagName))) {
+  const tagName = resumeState ? resumeState.tagName : render(config.git.tagName, vars);
+  if (!resumeState && config.git.tag && inRepo && (await git.tagExists(exec, tagName))) {
     problem(`Tag ${tagName} already exists.`);
   }
 
@@ -196,6 +222,18 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   const distTag =
     config.npm.tag ||
     (typeof prereleaseId === 'string' ? prereleaseId : prereleaseId === undefined ? undefined : 'next');
+
+  // Files this release changes (recorded in the journal, so `undo` can restore them).
+  const lockText = isGo ? undefined : await readIfExists(join(cwd, 'package-lock.json'));
+  const plannedFiles = [
+    ...(isGo
+      ? moduleChange
+        ? ['go.mod']
+        : []
+      : ['package.json', ...(lockText === undefined ? [] : ['package-lock.json'])]),
+    ...(config.changelog.enabled ? [config.changelog.file] : []),
+  ];
+  const changedFiles = resumeState ? [...resumeState.changedFiles] : plannedFiles;
 
   // --- plan ---------------------------------------------------------------
   const plan = [
@@ -214,8 +252,11 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       config.go.warmProxy &&
       `ask the Go proxy for ${moduleChange?.to ?? pkg.name}@v${version}`,
   ].filter((line): line is string => typeof line === 'string');
-  logger.info('Release plan:');
+  logger.info(resumeState ? 'Resuming the release:' : 'Release plan:');
   for (const line of plan) logger.info(`  • ${line}`);
+  if (resumeState && resumeState.done.length > 0) {
+    logger.info(`  already done: ${resumeState.done.join(', ')}`);
+  }
 
   if (!dryRun && options.confirm && !(await options.confirm('Proceed with the release?'))) {
     throw new ShipeasyError('Release aborted.', 130);
@@ -230,139 +271,185 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     for (const hook of hooks) await exec.shell(render(hook, { ...vars, tagName }));
   };
 
-  await runHooks(config.hooks.beforeBump);
+  // beforeBump hooks change nothing, so a failure here leaves no journal and nothing to resume.
+  if (!resumeState) await runHooks(config.hooks.beforeBump);
 
-  const changedFiles: string[] = [];
-  if (isGo) {
-    if (moduleChange) {
-      changedFiles.push('go.mod');
-      await write('go.mod', moduleChange.text);
-      logger.warn(
-        `The module path changed to ${moduleChange.to}: update the import paths in your code (and in modules that import this one).`,
-      );
-    }
-  } else {
-    changedFiles.push('package.json');
-    await write(
-      'package.json',
-      setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
-    );
+  const state: Journal = resumeState ?? {
+    v: 1,
+    name: pkg.name,
+    ecosystem: isGo ? 'go' : 'npm',
+    previousVersion: pkg.version,
+    version,
+    tagName,
+    previousTag: latestTag,
+    distTag: distTag || undefined,
+    headBefore: inRepo ? await git.headSha(exec) : undefined,
+    changedFiles,
+    createdFiles: plannedFiles.filter((f) => !existsSync(join(cwd, f))),
+    done: [],
+    changelog: undefined,
+    commitSha: undefined,
+    pushed: false,
+    published: false,
+    githubRelease: undefined,
+    completed: false,
+  };
+  const done = new Set<Step>(state.done);
+  let current: Step | undefined;
+  const save = async (): Promise<void> => {
+    if (jPath && !dryRun) await writeJournal(jPath, state);
+  };
+  const step = async (name: Step, run: () => Promise<void>): Promise<void> => {
+    if (done.has(name)) return;
+    current = name;
+    await run();
+    done.add(name);
+    state.done = STEPS.filter((s) => done.has(s));
+    await save();
+    current = undefined;
+  };
+  await save();
 
-    const lock = await readIfExists(join(cwd, 'package-lock.json'));
-    if (lock !== undefined) {
-      changedFiles.push('package-lock.json');
-      await write('package-lock.json', setLockVersion(lock, version));
-    }
-  }
+  let changelog = resumeState?.changelog;
+  let githubRelease = resumeState?.githubRelease;
+  let githubReleaseVia: 'api' | 'browser' | undefined;
 
-  let changelog: string | undefined;
-  if (config.changelog.enabled || config.github.release) {
-    changelog = renderSection(
-      {
-        version,
+  try {
+    await step('bump', async () => {
+      if (isGo) {
+        if (moduleChange) {
+          await write('go.mod', moduleChange.text);
+          logger.warn(
+            `The module path changed to ${moduleChange.to}: update the import paths in your code (and in modules that import this one).`,
+          );
+        }
+      } else {
+        await write(
+          'package.json',
+          setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
+        );
+        if (lockText !== undefined) await write('package-lock.json', setLockVersion(lockText, version));
+      }
+
+      if (config.changelog.enabled || config.github.release) {
+        changelog = renderSection(
+          {
+            version,
+            date: isoDate(now()),
+            tagName,
+            previousVersion: pkg.version,
+            previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
+          },
+          commits,
+          config.changelog,
+        );
+        state.changelog = changelog;
+        if (config.changelog.enabled) {
+          const file = config.changelog.file;
+          await write(
+            file,
+            insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header),
+          );
+        }
+        if (dryRun) logger.info(`\n${changelog}\n`);
+      }
+    });
+
+    await step('afterBump', () => runHooks(config.hooks.afterBump));
+
+    await step('commit', async () => {
+      if (config.git.commit && changedFiles.length > 0) {
+        await git.add(exec, changedFiles);
+        await git.commit(exec, render(config.git.commitMessage, vars));
+        state.commitSha = await git.headSha(exec);
+      }
+    });
+    await step('tag', async () => {
+      if (config.git.tag) await git.tag(exec, tagName, render(config.git.tagAnnotation, vars));
+    });
+    await step('push', async () => {
+      if (doPush) {
+        await git.push(exec);
+        state.pushed = true;
+      }
+    });
+
+    await step('publish', async () => {
+      if (config.npm.publish) {
+        const { file, args } = publishCommand(pm, { tag: distTag || undefined, access: config.npm.access });
+        await exec.write(file, args);
+        state.published = true;
+      }
+      if (isGo && doPush && config.go.warmProxy) {
+        // Best effort: the tag is already public, the proxy would fetch it on the first request anyway.
+        try {
+          await exec.write('go', ['list', '-m', `${moduleChange?.to ?? pkg.name}@v${version}`]);
+        } catch (error) {
+          logger.warn(`Could not warm the Go proxy: ${(error as Error).message.split('\n')[0]}`);
+        }
+      }
+    });
+
+    await step('github', async () => {
+      if (!config.github.release) return;
+      const name = render(config.github.releaseName, vars);
+      const previousTag = latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version });
+      const body = render(config.github.notes, {
+        ...vars,
+        changelog: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
         date: isoDate(now()),
         tagName,
-        previousVersion: pkg.version,
-        previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
-      },
-      commits,
-      config.changelog,
-    );
-    if (config.changelog.enabled) {
-      const file = config.changelog.file;
-      changedFiles.push(file);
-      await write(
-        file,
-        insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header),
+        previousTag,
+        compareUrl: ghRepo
+          ? `https://github.com/${ghRepo.owner}/${ghRepo.repo}/compare/${previousTag}...${tagName}`
+          : '',
+      }).trim();
+      if (dryRun || !ghRepo) {
+        logger.dry(`${ghToken ? 'create' : 'open in browser'} GitHub release "${name}" for tag ${tagName}`);
+      } else if (!ghToken) {
+        githubRelease = newReleaseUrl({
+          ...ghRepo,
+          tagName,
+          name,
+          body,
+          prerelease: prereleaseId !== undefined,
+        });
+        githubReleaseVia = 'browser';
+        const opened = await (options.openUrl ?? openUrl)(githubRelease);
+        logger.step(`Finish the GitHub release in your browser: ${githubRelease}`);
+        if (!opened) logger.warn('Could not launch a browser; open the link above manually.');
+      } else {
+        githubReleaseVia = 'api';
+        githubRelease = await createGithubRelease({
+          ...ghRepo,
+          token: ghToken,
+          tagName,
+          name,
+          body,
+          draft: config.github.draft,
+          prerelease: prereleaseId !== undefined,
+          ...(options.fetch && { fetch: options.fetch }),
+        });
+        logger.step(`GitHub release: ${githubRelease}`);
+      }
+      state.githubRelease = githubRelease;
+    });
+
+    await step('afterRelease', () => runHooks(config.hooks.afterRelease));
+  } catch (error) {
+    if (jPath && !dryRun) {
+      logger.warn(
+        `The release stopped at "${current ?? 'start'}". Continue with \`shipeasy --resume\`, or roll it back with \`shipeasy undo\`.`,
       );
     }
-    if (dryRun) logger.info(`\n${changelog}\n`);
+    throw error;
   }
 
-  await runHooks(config.hooks.afterBump);
-
-  let committed = false;
-  let tagged = false;
-  let pushed = false;
-  let published = false;
-
-  if (config.git.commit && changedFiles.length > 0) {
-    await git.add(exec, changedFiles);
-    await git.commit(exec, render(config.git.commitMessage, vars));
-    committed = true;
-  }
-  if (config.git.tag) {
-    await git.tag(exec, tagName, render(config.git.tagAnnotation, vars));
-    tagged = true;
-  }
-  if (doPush) {
-    await git.push(exec);
-    pushed = true;
-  }
-  if (config.npm.publish) {
-    const { file, args } = publishCommand(pm, { tag: distTag || undefined, access: config.npm.access });
-    await exec.write(file, args);
-    published = true;
-  }
-  if (isGo && pushed) {
-    published = true; // pushing the tag is what publishes a Go module
-    if (config.go.warmProxy) {
-      // Best effort: the tag is already public, the proxy would fetch it on the first request anyway.
-      try {
-        await exec.write('go', ['list', '-m', `${moduleChange?.to ?? pkg.name}@v${version}`]);
-      } catch (error) {
-        logger.warn(`Could not warm the Go proxy: ${(error as Error).message.split('\n')[0]}`);
-      }
-    }
-  }
-
-  let githubRelease: string | undefined;
-  let githubReleaseVia: 'api' | 'browser' | undefined;
-  if (config.github.release) {
-    const name = render(config.github.releaseName, vars);
-    const body = render(config.github.notes, {
-      ...vars,
-      changelog: (changelog ?? '').split('\n').slice(1).join('\n').trim(),
-      date: isoDate(now()),
-      tagName,
-      previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
-      compareUrl: ghRepo
-        ? `https://github.com/${ghRepo.owner}/${ghRepo.repo}/compare/${latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version })}...${tagName}`
-        : '',
-    }).trim();
-    if (dryRun || !ghRepo) {
-      logger.dry(`${ghToken ? 'create' : 'open in browser'} GitHub release "${name}" for tag ${tagName}`);
-    } else if (!ghToken) {
-      githubRelease = newReleaseUrl({
-        ...ghRepo,
-        tagName,
-        name,
-        body,
-        prerelease: prereleaseId !== undefined,
-      });
-      githubReleaseVia = 'browser';
-      const opened = await (options.openUrl ?? openUrl)(githubRelease);
-      logger.step(`Finish the GitHub release in your browser: ${githubRelease}`);
-      if (!opened) logger.warn('Could not launch a browser; open the link above manually.');
-    } else {
-      githubReleaseVia = 'api';
-      githubRelease = await createGithubRelease({
-        ...ghRepo,
-        token: ghToken,
-        tagName,
-        name,
-        body,
-        draft: config.github.draft,
-        prerelease: prereleaseId !== undefined,
-        ...(options.fetch && { fetch: options.fetch }),
-      });
-      logger.step(`GitHub release: ${githubRelease}`);
-    }
-  }
-
-  await runHooks(config.hooks.afterRelease);
+  state.completed = true;
+  await save();
 
   logger.step(dryRun ? `Dry run complete: would release ${version}.` : `Released ${pkg.name}@${version}`);
+  const committed = config.git.commit && changedFiles.length > 0;
   return {
     name: pkg.name,
     previousVersion: pkg.version,
@@ -370,9 +457,9 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     tagName,
     dryRun,
     committed,
-    tagged,
-    pushed,
-    published,
+    tagged: config.git.tag,
+    pushed: doPush,
+    published: config.npm.publish || (isGo && doPush),
     changelog,
     githubRelease,
     githubReleaseVia,

@@ -6,6 +6,7 @@ import { ShipeasyError } from '../core/errors.ts';
 import { createLogger, type Logger } from '../system/logger.ts';
 import { init } from '../commands/init.ts';
 import { release } from '../commands/release.ts';
+import { undo } from '../commands/undo.ts';
 import { releaseWorkspaces } from '../commands/release-workspaces.ts';
 
 const HELP = `shipeasy - release automation for npm packages
@@ -13,6 +14,8 @@ const HELP = `shipeasy - release automation for npm packages
 Usage
   shipeasy [increment] [options]
   shipeasy init [--force]     Create .shipeasy.json for this project
+  shipeasy --resume           Continue the release that was interrupted
+  shipeasy undo [--deprecate] Roll back the last release (tag, commit; deprecate on npm)
 
   increment   major | minor | patch | premajor | preminor | prepatch | prerelease
               | an explicit version (1.2.3) | auto (default: from conventional commits)
@@ -25,6 +28,8 @@ Options
   -c, --config <file>  Config file (default: .shipeasy.json or package.json "shipeasy")
       -w, --workspaces     Monorepo: release every changed workspace package on its own
       --filter <name>  (--workspaces) only this package; repeat for several
+      --resume         Continue an interrupted release from the step it stopped at
+      --deprecate      (undo) also npm deprecate a version that is already published
       --no-git         Skip git commit, tag and push
       --no-push        Skip git push
       --no-npm         Skip npm publish
@@ -83,6 +88,8 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         'github-release': { type: 'boolean' },
         workspaces: { type: 'boolean', short: 'w' },
         filter: { type: 'string', multiple: true },
+        resume: { type: 'boolean' },
+        deprecate: { type: 'boolean' },
         verbose: { type: 'boolean' },
         force: { type: 'boolean', short: 'f' },
       },
@@ -105,6 +112,24 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
       if (positionals.length > 1) throw new ShipeasyError('`init` takes no arguments.');
       await init({ cwd: io.cwd ?? process.cwd(), logger, ...(values.force && { force: true }) });
       return 0;
+    }
+
+    if (positionals[0] === 'undo') {
+      if (positionals.length > 1) throw new ShipeasyError('`undo` takes no arguments.');
+      const skip = values['dry-run'] === true || values.yes === true || values.ci === true;
+      await undo({
+        cwd: io.cwd ?? process.cwd(),
+        logger,
+        ...(values['dry-run'] && { dryRun: true }),
+        ...(values.deprecate && { deprecate: true }),
+        ...(!skip && { confirm: io.confirm ?? askYesNo }),
+      });
+      return 0;
+    }
+    if (values.resume && values.workspaces) {
+      throw new ShipeasyError(
+        '--resume works on one package: run it inside the package directory, without --workspaces.',
+      );
     }
 
     const overrides: ConfigInput = {
@@ -135,6 +160,7 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
       config: overrides,
       ...(positionals[0] !== undefined && { increment: positionals[0] }),
       ...(values.config !== undefined && { configPath: values.config }),
+      ...(values.resume && { resume: true }),
       ...(!skipConfirm && { confirm: io.confirm ?? askYesNo }),
     });
     return 0;
