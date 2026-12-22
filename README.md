@@ -15,10 +15,12 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [GitHub releases](#github-releases)
 - [Monorepos](#monorepos)
 - [Go modules](#go-modules)
+- [Resume and undo](#resume-and-undo)
 - [pnpm and npm](#pnpm-and-npm)
 - [Hooks](#hooks)
 - [CLI reference](#cli-reference)
 - [Configuration reference](#configuration-reference)
+- [Editor support](#editor-support)
 - [Programmatic API](#programmatic-api)
 - [Releasing from CI](#releasing-from-ci)
 - [Project layout](#project-layout)
@@ -260,6 +262,19 @@ shipeasy releases Go modules too. Go has no version file: the version is the git
 - **Major 2+:** the module path must end in `/vN`, so shipeasy rewrites the `module` line of `go.mod` and warns you to update your import paths.
 - **`go.work`:** `shipeasy --workspaces` releases each `use`d module on its own, tagged `dir/vX.Y.Z` (root module: `vX.Y.Z`). Nested modules do not count towards the module above them.
 
+## Resume and undo
+
+Every step of a release is recorded in `.git/shipeasy/` (never tracked, never dirties the tree). If a step fails (publishing asks for an OTP, a hook breaks, the network drops) you are not left half-released:
+
+```sh
+shipeasy --resume          # continue from the step that failed; nothing is done twice
+shipeasy undo --dry-run    # show what would be rolled back
+shipeasy undo              # roll back the last release
+shipeasy undo --deprecate  # also deprecate the version on npm
+```
+
+`undo` restores the files before a commit, drops an unpushed release commit and its tag, and for a pushed release deletes the remote tag and **reverts** the commit with a new one (history is never rewritten). A version already on npm cannot be unpublished after 72 hours, so it is deprecated instead; a GitHub release or a version the Go proxy served is reported, not removed. While a release is unfinished, a new one is refused. In a monorepo run both inside the package directory.
+
 ## pnpm and npm
 
 shipeasy detects which tool publishes your package (`packageManager` option, default `auto`):
@@ -361,6 +376,16 @@ Example for a pnpm monorepo-less project released from `main` with a GitHub-link
   "hooks": { "beforeBump": ["pnpm typecheck", "pnpm test"], "afterBump": ["pnpm build"] }
 }
 ```
+
+## Editor support
+
+`.shipeasy.json` has a JSON Schema with a description and the default of every option. `shipeasy init` adds the line for you; add it to an existing file for completion and validation in VS Code and other editors:
+
+```json
+{ "$schema": "https://shipeasy.web.app/schema.json" }
+```
+
+The same file ships in the package as `shipeasy/schema.json`.
 
 ## Programmatic API
 

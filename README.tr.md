@@ -146,6 +146,19 @@ shipeasy Go modüllerini de yayınlar. Go'da sürüm dosyası yoktur: sürüm gi
 - **Major 2+:** modül yolu `/vN` ile bitmeli; shipeasy `go.mod` içindeki `module` satırını yeniden yazar ve import yollarını güncellemen için uyarır.
 - **`go.work`:** `shipeasy --workspaces` her `use` modülünü ayrı yayınlar, tag `dir/vX.Y.Z` (kök modül: `vX.Y.Z`). İç içe modüller üsttekinin sayımına girmez.
 
+## Resume ve undo
+
+Bir release'in her adımı `.git/shipeasy/` içine kaydedilir (asla commitlenmez, ağacı kirletmez). Bir adım düşerse (publish OTP ister, hook bozulur, ağ kopar) yarım kalmazsın:
+
+```sh
+shipeasy --resume          # düşen adımdan devam et; hiçbir şey iki kez yapılmaz
+shipeasy undo --dry-run    # nelerin geri alınacağını göster
+shipeasy undo              # son release'i geri al
+shipeasy undo --deprecate  # sürümü npm'de de deprecate et
+```
+
+`undo`, commit öncesinde dosyaları geri yükler, push edilmemiş release commit'ini ve tag'ini düşürür; push edilmiş bir release'te uzak tag'i siler ve commit'i yeni bir commit ile **revert** eder (geçmiş asla yeniden yazılmaz). npm'deki bir sürüm 72 saatten sonra kaldırılamaz, bu yüzden deprecate edilir; GitHub release'i ve Go proxy'nin sunduğu sürüm silinmez, bildirilir. Release bitmediği sürece yenisi reddedilir. Monorepo'da ikisini de paket klasöründe çalıştır.
+
 ## pnpm / npm
 
 `packageManager` ayarı (`auto` varsayılan) sırayla şuna bakar: `package.json` içindeki `"packageManager": "pnpm@..."` alanı → `pnpm-lock.yaml` → yoksa npm. Elle zorlamak için config'e `"packageManager": "pnpm"` yaz.
@@ -192,6 +205,14 @@ Sırayla shell'de çalışır, sıfırdan farklı çıkış kodu release'i durdu
   "npm": { "access": "public" },
   "hooks": { "beforeBump": ["pnpm test"], "afterBump": ["pnpm build"] }
 }
+```
+
+## Editör desteği
+
+`.shipeasy.json` için, her seçeneğin açıklamasını ve varsayılanını içeren bir JSON Schema vardır. `shipeasy init` satırı senin için ekler; mevcut dosyaya eklersen VS Code ve diğer editörlerde otomatik tamamlama ve doğrulama alırsın:
+
+```json
+{ "$schema": "https://shipeasy.web.app/schema.json" }
 ```
 
 ## Geliştirme
