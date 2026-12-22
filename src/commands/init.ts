@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ConfigInput } from '../config/config.ts';
+import { SCHEMA_URL, type ConfigInput } from '../config/config.ts';
 import { ShipeasyError } from '../core/errors.ts';
 import { createExecutor, type Executor } from '../system/exec.ts';
 import { currentBranch, isGitRepo, remoteUrl } from '../vcs/git.ts';
@@ -77,7 +77,8 @@ export async function init(options: InitOptions): Promise<ConfigInput> {
     remote,
     branch,
   });
-  await writeFile(path, `${JSON.stringify(config, null, 2)}\n`);
+  const file = { $schema: SCHEMA_URL, ...config };
+  await writeFile(path, `${JSON.stringify(file, null, 2)}\n`);
 
   logger.step(`Created ${CONFIG_FILE}`);
   logger.info(JSON.stringify(config, null, 2));

@@ -33,20 +33,22 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./schema.json": "./schema.json"
   },
   "files": [
     "dist",
     "README.md",
     "README.tr.md",
-    "LICENSE"
+    "LICENSE",
+    "schema.json"
   ],
   "engines": {
     "node": ">=20"
   },
   "packageManager": "pnpm@12.28.0",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/generate-schema.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "release": "pnpm build && node dist/cli/bin.js",
@@ -57,7 +59,8 @@
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "oxlint src test"
+    "lint": "oxlint src test",
+    "schema": "node scripts/generate-schema.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

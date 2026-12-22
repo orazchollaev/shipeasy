@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { run } from '../../src/cli/cli.ts';
-import { parseConfig } from '../../src/config/config.ts';
+import { SCHEMA_URL, parseConfig } from '../../src/config/config.ts';
 import { buildInitConfig, init } from '../../src/commands/init.ts';
 import { createLogger } from '../../src/system/logger.ts';
 
@@ -75,6 +75,7 @@ describe('init', () => {
     await init({ cwd: dir, logger });
     const written: unknown = JSON.parse(await readFile(join(dir, '.shipeasy.json'), 'utf8'));
     assert.deepEqual(parseConfig(written, 'test'), {
+      $schema: SCHEMA_URL,
       git: { requireBranch: 'main' },
       npm: { access: 'public' },
       github: { release: true },

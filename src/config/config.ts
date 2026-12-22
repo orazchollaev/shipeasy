@@ -93,7 +93,11 @@ export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K];
 };
 
-export type ConfigInput = DeepPartial<ShipeasyConfig>;
+/** A config file; `$schema` only points editors at the JSON Schema. */
+export type ConfigInput = DeepPartial<ShipeasyConfig> & { $schema?: string };
+
+/** Where the JSON Schema of the config file is published. */
+export const SCHEMA_URL = 'https://shipeasy.web.app/schema.json';
 
 export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
   preid: 'beta',
@@ -144,7 +148,7 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
 // Runtime validation of untrusted JSON (the one place types are asserted)
 // ---------------------------------------------------------------------------
 
-type Schema =
+export type Schema =
   | { readonly type: 'boolean' }
   | { readonly type: 'string' }
   | { readonly type: 'strings' }
@@ -158,9 +162,10 @@ const bool: Schema = { type: 'boolean' };
 const str: Schema = { type: 'string' };
 const strings: Schema = { type: 'strings' };
 
-const SCHEMA: Schema = {
+export const CONFIG_SCHEMA: Schema = {
   type: 'object',
   fields: {
+    $schema: str,
     preid: str,
     ecosystem: { type: 'oneOf', values: ['auto', 'npm', 'go'] },
     packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm'] },
@@ -279,7 +284,7 @@ function check(schema: Schema, value: unknown, path: string, source: string): vo
 
 /** Validates arbitrary JSON and narrows it to {@link ConfigInput}. */
 export function parseConfig(input: unknown, source: string): ConfigInput {
-  check(SCHEMA, input, '', source);
+  check(CONFIG_SCHEMA, input, '', source);
   return input as ConfigInput;
 }
 

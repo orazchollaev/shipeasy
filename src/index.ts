@@ -3,8 +3,10 @@ export { undo, type UndoOptions, type UndoResult } from './commands/undo.ts';
 export { releaseWorkspaces, type WorkspaceReleaseOptions } from './commands/release-workspaces.ts';
 export { detectEcosystem, setModuleMajor, versionFromTag, type Ecosystem } from './package/go.ts';
 export { discoverWorkspaces, type WorkspacePackage } from './package/workspaces.ts';
+export { jsonSchema } from './config/json-schema.ts';
 export {
   DEFAULT_CONFIG,
+  SCHEMA_URL,
   loadConfig,
   parseConfig,
   resolveConfig,

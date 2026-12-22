@@ -1,0 +1,404 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://shipeasy.web.app/schema.json",
+  "title": "shipeasy configuration",
+  "description": "Options of .shipeasy.json (or the \"shipeasy\" key of package.json).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "URL of this JSON Schema, so editors can validate and complete the file."
+    },
+    "preid": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Prerelease identifier used by prerelease bumps (1.0.0 → 1.0.1-beta.0).",
+      "default": "beta"
+    },
+    "ecosystem": {
+      "enum": [
+        "auto",
+        "npm",
+        "go"
+      ],
+      "description": "What is released. \"auto\": npm when there is a versioned package.json, otherwise Go when there is a go.mod.",
+      "default": "auto"
+    },
+    "packageManager": {
+      "enum": [
+        "auto",
+        "npm",
+        "pnpm"
+      ],
+      "description": "Which tool publishes the package. \"auto\" detects pnpm or npm.",
+      "default": "auto"
+    },
+    "git": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": "boolean",
+          "description": "Commit the changed files.",
+          "default": true
+        },
+        "tag": {
+          "type": "boolean",
+          "description": "Create an annotated tag.",
+          "default": true
+        },
+        "push": {
+          "type": "boolean",
+          "description": "Push the commit and the tag (skipped without a remote).",
+          "default": true
+        },
+        "requireCleanDir": {
+          "type": "boolean",
+          "description": "Abort when the working tree has uncommitted changes.",
+          "default": true
+        },
+        "requireBranch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "Only allow releasing from this branch; false disables the check.",
+          "default": false
+        },
+        "commitMessage": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Commit message template. Variables: ${name}, ${version}, ${latestVersion}.",
+          "default": "chore(release): v${version}"
+        },
+        "tagName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tag name template. Variables: ${name}, ${version}, ${latestVersion}.",
+          "default": "v${version}"
+        },
+        "tagAnnotation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tag annotation template. Variables: ${name}, ${version}, ${latestVersion}.",
+          "default": "Release ${version}"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Git steps of a release.",
+      "default": {
+        "commit": true,
+        "tag": true,
+        "push": true,
+        "requireCleanDir": true,
+        "requireBranch": false,
+        "commitMessage": "chore(release): v${version}",
+        "tagName": "v${version}",
+        "tagAnnotation": "Release ${version}"
+      }
+    },
+    "npm": {
+      "type": "object",
+      "properties": {
+        "publish": {
+          "type": "boolean",
+          "description": "Publish the package after tagging.",
+          "default": true
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "npm dist-tag to publish under; false derives it from the prerelease id (or \"latest\").",
+          "default": false
+        },
+        "access": {
+          "enum": [
+            "public",
+            "restricted",
+            false
+          ],
+          "description": "Access level passed to publish; \"public\" is needed for the first publish of a scoped package.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Publishing to npm.",
+      "default": {
+        "publish": true,
+        "tag": false,
+        "access": false
+      }
+    },
+    "changelog": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Write a new section to the changelog on every release.",
+          "default": true
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Changelog path, relative to the package.",
+          "default": "CHANGELOG.md"
+        },
+        "header": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Top-level heading used when the file has to be created.",
+          "default": "# Changelog"
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Heading of each release. Variables: ${version}, ${date}, ${tagName}, ${previousVersion}, ${previousTag}.",
+          "default": "## ${version} (${date})"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Which commit types are listed, in order. Types that are not listed are left out.",
+          "default": [
+            {
+              "type": "feat",
+              "title": "Features"
+            },
+            {
+              "type": "fix",
+              "title": "Bug Fixes"
+            },
+            {
+              "type": "perf",
+              "title": "Performance"
+            },
+            {
+              "type": "refactor",
+              "title": "Refactoring"
+            },
+            {
+              "type": "docs",
+              "title": "Documentation"
+            },
+            {
+              "type": "revert",
+              "title": "Reverts"
+            }
+          ]
+        },
+        "breakingTitle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Title of the section with breaking changes.",
+          "default": "BREAKING CHANGES"
+        },
+        "otherTitle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "Title for commits that are not conventional; false leaves them out.",
+          "default": "Other Changes"
+        },
+        "showHash": {
+          "type": "boolean",
+          "description": "Show the short commit hash after each entry.",
+          "default": true
+        },
+        "commitUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "Link template for commit hashes, e.g. \"https://github.com/me/repo/commit/${hash}\".",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "The CHANGELOG file.",
+      "default": {
+        "enabled": true,
+        "file": "CHANGELOG.md",
+        "header": "# Changelog",
+        "heading": "## ${version} (${date})",
+        "sections": [
+          {
+            "type": "feat",
+            "title": "Features"
+          },
+          {
+            "type": "fix",
+            "title": "Bug Fixes"
+          },
+          {
+            "type": "perf",
+            "title": "Performance"
+          },
+          {
+            "type": "refactor",
+            "title": "Refactoring"
+          },
+          {
+            "type": "docs",
+            "title": "Documentation"
+          },
+          {
+            "type": "revert",
+            "title": "Reverts"
+          }
+        ],
+        "breakingTitle": "BREAKING CHANGES",
+        "otherTitle": "Other Changes",
+        "showHash": true,
+        "commitUrl": false
+      }
+    },
+    "github": {
+      "type": "object",
+      "properties": {
+        "release": {
+          "type": "boolean",
+          "description": "Create a GitHub release for the tag, with the changelog section as notes.",
+          "default": false
+        },
+        "draft": {
+          "type": "boolean",
+          "description": "Create the release as a draft.",
+          "default": false
+        },
+        "releaseName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Release title template.",
+          "default": "v${version}"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Release notes template. Variables: ${changelog}, ${version}, ${name}, ${date}, ${tagName}, ${previousTag}, ${compareUrl}.",
+          "default": "${changelog}"
+        },
+        "tokenEnv": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Environment variable holding the token (GH_TOKEN and the gh CLI are fallbacks).",
+          "default": "GITHUB_TOKEN"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "\"owner/name\"; false takes it from the git remote.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "GitHub releases.",
+      "default": {
+        "release": false,
+        "draft": false,
+        "releaseName": "v${version}",
+        "notes": "${changelog}",
+        "tokenEnv": "GITHUB_TOKEN",
+        "repo": false
+      }
+    },
+    "go": {
+      "type": "object",
+      "properties": {
+        "warmProxy": {
+          "type": "boolean",
+          "description": "After pushing the tag, ask the Go module proxy for the new version.",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "description": "Go modules.",
+      "default": {
+        "warmProxy": true
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "properties": {
+        "beforeBump": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run before any file changes (tests, type checks); a failure changes nothing.",
+          "default": []
+        },
+        "afterBump": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run after the version and the changelog were written, before the commit (builds).",
+          "default": []
+        },
+        "afterRelease": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run at the end of a release (notifications).",
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "description": "Shell commands run around a release. Variables: ${name}, ${version}, ${tagName}.",
+      "default": {
+        "beforeBump": [],
+        "afterBump": [],
+        "afterRelease": []
+      }
+    }
+  },
+  "additionalProperties": false
+}
