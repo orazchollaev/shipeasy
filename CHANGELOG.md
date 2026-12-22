@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (2026-12-22)
+
+### Features
+
+- publish a JSON Schema for .shipeasy.json (b705500)
+- resume an interrupted release and undo a finished one (cef1c22)
+
+### Documentation
+
+- describe resume, undo and editor support in the READMEs (d12fa6e)
+- add a resume and undo page, the JSON Schema and the new flags (6669b71)
+
 ## 0.3.1 (2026-12-21)
 
 ### Features
