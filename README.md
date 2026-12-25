@@ -14,6 +14,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Changelog](#changelog)
 - [GitHub releases](#github-releases)
 - [Monorepos](#monorepos)
+- [Mobile apps (Capacitor)](#mobile-apps-capacitor)
 - [Go modules](#go-modules)
 - [Resume and undo](#resume-and-undo)
 - [pnpm and npm](#pnpm-and-npm)
@@ -251,6 +252,15 @@ Workspaces come from `pnpm-workspace.yaml` or the `workspaces` field of the root
 - Private packages are skipped. One confirmation is asked for the whole plan. The shared config is read from the repository root.
 
 With `--workspaces` the increment must be a release type (or `auto`), not an exact version. Programmatic: `releaseWorkspaces(options)`.
+
+## Mobile apps (Capacitor)
+
+In a Capacitor (or React Native) project every release also updates the native app versions, so you no longer edit `build.gradle` by hand:
+
+- **Android:** `versionName` in `android/app/build.gradle` (or `.kts`) becomes the release version and `versionCode` goes up by one.
+- **iOS:** `MARKETING_VERSION` becomes the release version (without a prerelease tag) and `CURRENT_PROJECT_VERSION` goes up by one.
+
+Files that do not exist are skipped. The changes are in the release commit, in `--dry-run`, and `shipeasy undo` restores them. Settings: `mobile.android` / `mobile.ios` (a path, or `false` to skip) and `mobile.versionCode`: `"increment"` (default) or `"semver"` (`major * 1,000,000 + minor * 1,000 + patch`, never below the current number + 1).
 
 ## Go modules
 

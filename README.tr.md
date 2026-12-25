@@ -136,6 +136,15 @@ Workspace'ler `pnpm-workspace.yaml` veya kök `package.json`'daki `workspaces` a
 
 `--workspaces` ile artım türü (`minor` vb.) verilebilir, kesin sürüm (`2.0.0`) verilemez.
 
+## Mobil uygulamalar (Capacitor)
+
+Bir Capacitor (veya React Native) projesinde her release native uygulama sürümlerini de günceller; artık `build.gradle`'ı elle düzenlemezsin:
+
+- **Android:** `android/app/build.gradle` (veya `.kts`) içindeki `versionName` release sürümü olur, `versionCode` bir artar.
+- **iOS:** `MARKETING_VERSION` release sürümü olur (prerelease etiketi olmadan), `CURRENT_PROJECT_VERSION` bir artar.
+
+Olmayan dosyalar atlanır. Değişiklikler release commit'ine girer, `--dry-run`'da görünür ve `shipeasy undo` bunları geri yükler. Ayarlar: `mobile.android` / `mobile.ios` (yol ya da atlamak için `false`) ve `mobile.versionCode`: `"increment"` (varsayılan) veya `"semver"` (`major * 1.000.000 + minor * 1.000 + patch`, mevcut numara + 1'in altına inmez).
+
 ## Go modülleri
 
 shipeasy Go modüllerini de yayınlar. Go'da sürüm dosyası yoktur: sürüm git tag'idir, yayınlamak tag'i push etmektir. Geri kalan her şey (conventional commit, changelog, GitHub release, hook'lar, `--dry-run`) npm ile aynıdır.
