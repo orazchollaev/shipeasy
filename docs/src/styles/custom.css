@@ -41,11 +41,71 @@
 .site-title img {
   height: 2rem;
 }
+/* Home page: wider than the docs, and the first screen belongs to the hero alone. */
+@media (min-width: 50rem) {
+  :root[data-has-hero] {
+    --sl-content-width: min(84rem, 100vw - 6rem);
+  }
+}
+.hero {
+  min-height: calc(100svh - var(--sl-nav-height) - 3rem);
+  align-content: center;
+  padding-block: 1.5rem;
+}
 .hero h1 {
+  font-size: clamp(2.5rem, 1.25rem + 5vw, 6rem);
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   line-height: 1.05;
   text-wrap: balance;
+}
+.hero .tagline {
+  font-size: clamp(1.0625rem, 0.875rem + 0.7vw, 1.5rem);
+  line-height: 1.6;
+}
+@media (min-width: 50rem) {
+  .hero {
+    grid-template-columns: 6fr 5fr;
+    gap: clamp(2rem, 5vw, 6rem);
+  }
+  .hero > img {
+    width: 100%;
+  }
+}
+@media (max-width: 49.99rem) {
+  .hero {
+    gap: 2.5rem;
+  }
+  .hero > img {
+    width: min(100%, 24rem);
+  }
+  .hero .actions {
+    gap: 0.5rem 1rem;
+  }
+}
+/* Phones held sideways: too little height to fill, so let the hero take what it needs. */
+@media (max-height: 30rem) {
+  .hero {
+    min-height: 0;
+    padding-block: 0;
+  }
+  .hero h1 {
+    font-size: 2.25rem;
+  }
+  .hero .tagline {
+    font-size: 1rem;
+  }
+  .hero .stack,
+  .hero .copy {
+    gap: 0.75rem;
+  }
+}
+/* Clear breaks between the home page sections: speed, cards, install. */
+[data-has-hero] .sl-markdown-content {
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+[data-has-hero] .sl-markdown-content .card-grid {
+  margin-block: clamp(4rem, 9vw, 8rem);
 }
 .sl-markdown-content :is(h1, h2, h3, h4),
 .content-panel h1 {

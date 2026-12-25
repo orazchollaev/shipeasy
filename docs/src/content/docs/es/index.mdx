@@ -18,6 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+import Speed from '../../../components/Speed.astro';
+
+## Más del doble de rápido que release-it
+
+El mismo release tarda 0,67 segundos en lugar de 1,52: leer 10 commits, subir la versión, escribir el changelog, hacer commit, crear el tag y hacer push.
+
+<Speed locale="es" release="Release completo" dryRun="Dry run" tool="Herramienta" time="Tiempo" />
+
+[Cómo se midió](/es/comparison/#velocidad)
 
 <CardGrid stagger>
   <Card title="Conventional commits" icon="approve-check">

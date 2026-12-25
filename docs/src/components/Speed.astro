@@ -1,0 +1,148 @@
+---
+/** Release times against release-it, from `pnpm benchmark` (scripts/benchmark.ts). */
+interface Props {
+  locale: string;
+  /** Row labels: full release, dry run. */
+  release: string;
+  dryRun: string;
+  /** Visually hidden table headings: tool, time. */
+  tool: string;
+  time: string;
+}
+const { locale, release, dryRun, tool, time } = Astro.props;
+
+const groups = [
+  { label: release, times: { shipeasy: 0.67, 'release-it': 1.52 } },
+  { label: dryRun, times: { shipeasy: 0.39, 'release-it': 0.85 } },
+];
+const max = Math.max(...groups.flatMap((g) => Object.values(g.times)));
+const seconds = new Intl.NumberFormat(locale, {
+  style: 'unit',
+  unit: 'second',
+  unitDisplay: 'short',
+  minimumFractionDigits: 2,
+});
+---
+
+<div class="speed not-content">
+  {
+    groups.map((group) => (
+      <table>
+        <caption>{group.label}</caption>
+        <thead class="sr-only">
+          <tr>
+            <th scope="col">{tool}</th>
+            <th scope="col">{time}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(group.times).map(([name, value]) => (
+            <tr>
+              <th scope="row">{name}</th>
+              <td>
+                <span
+                  class:list={['bar', { ours: name === 'shipeasy' }]}
+                  style={`--share: ${value / max}`}
+                />
+                <span class="value">{seconds.format(value)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ))
+  }
+</div>
+
+<style>
+  .speed {
+    display: grid;
+    gap: 2rem clamp(2rem, 5vw, 6rem);
+    margin-block: 2.5rem;
+  }
+  @media (min-width: 50rem) {
+    .speed {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  caption {
+    display: block;
+    margin-bottom: 0.5rem;
+    text-align: start;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    align-items: center;
+    padding-block: 0.1875rem;
+  }
+  tbody th,
+  td {
+    padding: 0;
+  }
+  tbody th {
+    font-weight: 400;
+    text-align: start;
+    color: var(--sl-color-gray-2);
+  }
+  td {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .bar {
+    /* The longest bar leaves room for its value. */
+    width: calc((100% - 6rem) * var(--share));
+    height: 1.125rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--sl-color-gray-3);
+  }
+  :global([data-theme='light']) .bar {
+    background: var(--sl-color-gray-4);
+  }
+  .bar.ours,
+  :global([data-theme='light']) .bar.ours {
+    background: var(--sl-color-text-accent);
+  }
+  .value {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-white);
+  }
+  @media (max-width: 30rem) {
+    tbody tr {
+      grid-template-columns: 5rem 1fr;
+    }
+    .bar {
+      width: calc((100% - 4.5rem) * var(--share));
+    }
+  }
+  /* The bars fill as they scroll into view. Without support they are simply there. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bar {
+        transform-origin: left;
+        animation: fill linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (forced-colors: active) {
+    .bar {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+</style>

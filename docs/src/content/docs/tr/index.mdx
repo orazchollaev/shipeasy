@@ -18,6 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+import Speed from '../../../components/Speed.astro';
+
+## release-it'ten 2 kattan fazla hızlı
+
+Aynı release 1,52 yerine 0,67 saniye sürüyor: 10 commit'i oku, sürümü artır, changelog'u yaz, commit'le, tag'le ve push et.
+
+<Speed locale="tr" release="Tam release" dryRun="Dry run" tool="Araç" time="Süre" />
+
+[Nasıl ölçüldüğünü gör](/tr/comparison/#hız)
 
 <CardGrid stagger>
   <Card title="Conventional commit" icon="approve-check">

@@ -44,7 +44,7 @@ export default defineConfig({
       sidebar: [
         {
           ...group('Getting started', 'Başlarken', 'Начало работы', 'Primeros pasos', 'Erste Schritte'),
-          items: ['getting-started', 'how-it-works', 'init'],
+          items: ['getting-started', 'how-it-works', 'init', 'comparison', 'migrate-from-release-it'],
         },
         {
           ...group('Guides', 'Rehberler', 'Руководства', 'Guías', 'Anleitungen'),

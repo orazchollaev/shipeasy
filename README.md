@@ -14,13 +14,14 @@
 <p align="center">
   <a href="https://shipeasy.web.app/getting-started/"><b>Documentation</b></a> &nbsp;
   <a href="#quick-start"><b>Quick start</b></a> &nbsp;
-  <a href="#configuration-reference"><b>Configuration</b></a> &nbsp;
-  <a href="https://github.com/orazchollaev/shipeasy/blob/main/README.tr.md"><b>Türkçe</b></a>
+  <a href="#configuration-reference"><b>Configuration</b></a>
 </p>
 
 Zero-dependency, type-safe release automation for npm and pnpm packages and Go modules — a small, modular alternative to `release-it`.
 
 One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
+
+**More than 2× faster than release-it:** the same release takes 0.67 s instead of 1.52 s, with 1 package installed instead of 151 ([benchmark](#comparison)).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/orazchollaev/shipeasy/main/docs/public/brand/dry-run.png" alt="Output of npx shipeasy --dry-run: the release plan, the changelog section and every command that would run" width="640">
@@ -45,6 +46,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Programmatic API](#programmatic-api)
 - [Releasing from CI](#releasing-from-ci)
 - [Project layout](#project-layout)
+- [Comparison](#comparison)
 - [Development](#development)
 
 ## Install
@@ -469,7 +471,7 @@ docs/         the documentation site (Astro Starlight; never published to npm)
 
 The docs live in [`docs/`](./docs): an [Astro](https://astro.build) + [Starlight](https://starlight.astro.build) site (its own `package.json` and `pnpm-lock.yaml`) with search, light/dark theme and five languages: English, Türkçe, Русский, Español and Deutsch. Every page is a real static HTML document with a canonical URL, `hreflang` alternates, Open Graph / Twitter tags, JSON-LD, a sitemap and `robots.txt`.
 
-Pages are markdown in `docs/src/content/docs/` (English at the top level, translations in `tr/`, `ru/`, `es/` and `de/`); each file has a `title` and a `description` in its frontmatter. It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the READMEs and the license (`files` whitelist) — check with `pnpm pack --dry-run`.
+Pages are markdown in `docs/src/content/docs/` (English at the top level, translations in `tr/`, `ru/`, `es/` and `de/`); each file has a `title` and a `description` in its frontmatter. It is **not part of the npm package**: the root `package.json` publishes only `dist/`, the README, the license and `schema.json` (`files` whitelist) — check with `pnpm pack --dry-run`.
 
 ```sh
 pnpm docs:dev     # http://localhost:4321
@@ -477,6 +479,33 @@ pnpm docs:build   # static site in docs/dist (pnpm --dir docs install first)
 ```
 
 **Firebase Hosting:** copy `docs/.env.example` to `docs/.env.production`, then `cd docs && pnpm build && pnpm dlx firebase-tools deploy --only hosting`. **Vercel:** set **Root Directory** to `docs`; `docs/vercel.json` has the rest.
+
+## Comparison
+
+### Speed
+
+| | shipeasy | release-it | Faster |
+| --- | --- | --- | --- |
+| Full release | 0.67 s | 1.52 s | 2.3× |
+| Dry run | 0.39 s | 0.85 s | 2.2× |
+| Start (`--version`) | 0.06 s | 0.30 s | 5.2× |
+
+Medians of 7 runs with shipeasy 0.5.1 and release-it 21.3.0 with its changelog plugin (Intel i7-9700, Windows, Node.js 26). Each release covers 10 commits, a changelog, a commit, a tag and a push to a local repository; publishing to npm is not included. Run it yourself: `pnpm benchmark`.
+
+### Features
+
+| | Version comes from | Packages installed | Monorepos | GitLab releases | Undo a release |
+| --- | --- | --- | --- | --- | --- |
+| **shipeasy** | commits, or your choice | 1 | Yes | No | Yes |
+| release-it | your choice, or commits with a plugin | 151 | Plugin | Yes | No |
+| semantic-release | commits | 427 | Community | Plugin | No |
+| Changesets | a change file per change | 40 | Yes | No | No |
+| np | your choice | 356 | No | No | No |
+| release-please | commits | 163 | Yes | No | No |
+
+Measured in December 2026. The [full comparison](https://shipeasy.web.app/comparison/) has the versions, the method, and when each of the others is the better choice.
+
+Coming from release-it? Follow the [migration guide](https://shipeasy.web.app/migrate-from-release-it/).
 
 ## Development
 
@@ -487,6 +516,7 @@ pnpm install
 pnpm test        # node:test, includes integration tests against real temporary git repos
 pnpm typecheck
 pnpm build
+pnpm benchmark   # time shipeasy against release-it (about a minute)
 pnpm release:dry # shipeasy releasing itself, as a preview
 ```
 
