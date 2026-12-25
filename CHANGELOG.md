@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2 (2026-12-25)
+
+### Bug Fixes
+
+- **cli:** finish the release when the output pipe is closed early (6b31762)
+
+### Documentation
+
+- animate the header logo on hover (c86e665)
+- compare shipeasy with other release tools and add a release-it guide (63e6e4e)
+- new logo, colors and brand assets for the READMEs and site (3fe35de)
+
 ## 0.5.1 (2026-12-25)
 
 ### Bug Fixes
