@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-25)
+
+### Bug Fixes
+
+- keep the changelog and native versions when a bump is resumed (931ff4a)
+
 ## 0.5.0 (2026-12-25)
 
 ### Features
