@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 (2026-12-25)
+
+### Features
+
+- update native app versions for Capacitor and React Native projects (8b56b07)
+
+### Documentation
+
+- describe the mobile app versions in the READMEs (1c3998b)
+- add a mobile apps page and the mobile options in five languages (c3c020a)
+
 ## 0.4.0 (2026-12-22)
 
 ### Features
