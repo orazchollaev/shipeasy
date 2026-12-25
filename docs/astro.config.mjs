@@ -23,7 +23,12 @@ export default defineConfig({
       title: 'shipeasy',
       description:
         'Zero-dependency, type-safe release automation for npm, pnpm and Go: bump, changelog, git tag, push and publish in one command.',
-      logo: { src: './src/assets/logo.svg' },
+      logo: {
+        light: './src/assets/logo.svg',
+        dark: './src/assets/logo-reversed.svg',
+        alt: 'shipeasy',
+        replacesTitle: true,
+      },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/docs/` },
@@ -50,7 +55,7 @@ export default defineConfig({
           items: ['cli', 'configuration', 'api'],
         },
       ],
-      customCss: ['./src/styles/custom.css'],
+      customCss: ['@fontsource-variable/onest', './src/styles/custom.css'],
       components: { Head: './src/components/Head.astro' },
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}/og.png` } },
@@ -58,7 +63,10 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: 'shipeasy' } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: `${site}/og.png` } },
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#4f46e5' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'shipeasy: release in one command' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b1538' } },
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon-32.png', type: 'image/png', sizes: '32x32' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         {
           tag: 'script',
           attrs: { type: 'application/ld+json' },

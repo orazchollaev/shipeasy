@@ -1,10 +1,30 @@
-# shipeasy
+<p align="center">
+  <a href="https://shipeasy.web.app"><img src="https://raw.githubusercontent.com/shiftfndev-stack/shipeasy/main/docs/public/brand/banner.svg" alt="shipeasy, with its name spelled in maritime signal flags" width="100%"></a>
+</p>
+
+<h1 align="center">Release in one command</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/shipeasy"><img alt="npm version" src="https://img.shields.io/npm/v/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+  <a href="https://nodejs.org"><img alt="Supported Node versions" src="https://img.shields.io/node/v/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+  <a href="https://www.npmjs.com/package/shipeasy?activeTab=dependencies"><img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-ffc21a?style=flat-square&labelColor=0b1538"></a>
+  <a href="https://github.com/shiftfndev-stack/shipeasy/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/npm/l/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+</p>
+
+<p align="center">
+  <a href="https://shipeasy.web.app/getting-started/"><b>Documentation</b></a> &nbsp;
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;
+  <a href="#configuration-reference"><b>Configuration</b></a> &nbsp;
+  <a href="https://github.com/shiftfndev-stack/shipeasy/blob/main/README.tr.md"><b>Türkçe</b></a>
+</p>
 
 Zero-dependency, type-safe release automation for npm and pnpm packages and Go modules — a small, modular alternative to `release-it`.
 
 One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
 
-> Türkçe dokümantasyon: [README.tr.md](./README.tr.md)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shiftfndev-stack/shipeasy/main/docs/public/brand/dry-run.png" alt="Output of npx shipeasy --dry-run: the release plan, the changelog section and every command that would run" width="640">
+</p>
 
 - [Install](#install)
 - [Quick start](#quick-start)

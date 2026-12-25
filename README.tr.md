@@ -1,10 +1,30 @@
-# shipeasy
+<p align="center">
+  <a href="https://shipeasy.web.app"><img src="https://raw.githubusercontent.com/shiftfndev-stack/shipeasy/main/docs/public/brand/banner.svg" alt="Denizcilik sinyal bayraklarıyla yazılmış shipeasy" width="100%"></a>
+</p>
+
+<h1 align="center">Tek komutla release</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/shipeasy"><img alt="npm sürümü" src="https://img.shields.io/npm/v/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+  <a href="https://nodejs.org"><img alt="Desteklenen Node sürümleri" src="https://img.shields.io/node/v/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+  <a href="https://www.npmjs.com/package/shipeasy?activeTab=dependencies"><img alt="Sıfır bağımlılık" src="https://img.shields.io/badge/dependencies-0-ffc21a?style=flat-square&labelColor=0b1538"></a>
+  <a href="https://github.com/shiftfndev-stack/shipeasy/blob/main/LICENSE"><img alt="MIT lisansı" src="https://img.shields.io/npm/l/shipeasy?style=flat-square&labelColor=0b1538&color=1238d6"></a>
+</p>
+
+<p align="center">
+  <a href="https://shipeasy.web.app/tr/getting-started/"><b>Dokümantasyon</b></a> &nbsp;
+  <a href="#kurulum"><b>Kurulum</b></a> &nbsp;
+  <a href="#kullanım"><b>Kullanım</b></a> &nbsp;
+  <a href="https://github.com/shiftfndev-stack/shipeasy/blob/main/README.md"><b>English</b></a>
+</p>
 
 npm ve pnpm paketleri için sıfır bağımlılıklı, tip güvenli release aracı — `release-it`'e küçük ve modüler bir alternatif.
 
 Tek komutla: sürümü artırır, **`CHANGELOG.md`'ye yeni bir bölüm yazar**, commit atar, tag'ler, push'lar ve yayınlar. Her şey ayarlanabilir; `--dry-run` ile önce ne olacağını görürsün.
 
-Tam İngilizce dokümantasyon: [README.md](./README.md)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shiftfndev-stack/shipeasy/main/docs/public/brand/dry-run.png" alt="npx shipeasy --dry-run çıktısı: release planı, changelog bölümü ve çalışacak tüm komutlar" width="640">
+</p>
 
 ## Kurulum
 
