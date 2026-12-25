@@ -227,8 +227,13 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   // Files this release changes (recorded in the journal, so `undo` can restore them).
   const lockText = isGo ? undefined : await readIfExists(join(cwd, 'package-lock.json'));
   // Capacitor / React Native: the app's version name and build number follow the package version.
-  const native: NativeChange[] =
-    isGo || resumeState ? [] : await planNativeVersions(cwd, config.mobile, version);
+  // On a resume the planned contents come from the journal: the files may be half written already.
+  const native: readonly NativeChange[] = resumeState
+    ? (resumeState.native ?? [])
+    : isGo
+      ? []
+      : await planNativeVersions(cwd, config.mobile, version);
+  const bumpDone = resumeState?.done.includes('bump') ?? false;
   const plannedFiles = [
     ...(isGo
       ? moduleChange
@@ -245,7 +250,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     `${pkg.name}: ${pkg.version} → ${version} (${reason})`,
     config.changelog.enabled && `update ${config.changelog.file}`,
     moduleChange && `go.mod: module ${moduleChange.from} → ${moduleChange.to}`,
-    ...native.map((n) => `update ${n.summary}`),
+    ...(bumpDone ? [] : native.map((n) => `update ${n.summary}`)),
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
@@ -280,6 +285,22 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   // beforeBump hooks change nothing, so a failure here leaves no journal and nothing to resume.
   if (!resumeState) await runHooks(config.hooks.beforeBump);
 
+  // Rendered once, before the first file is written, and kept in the journal (see `native`).
+  let changelog = resumeState?.changelog;
+  if (!resumeState && (config.changelog.enabled || config.github.release)) {
+    changelog = renderSection(
+      {
+        version,
+        date: isoDate(now()),
+        tagName,
+        previousVersion: pkg.version,
+        previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
+      },
+      commits,
+      config.changelog,
+    );
+  }
+
   const state: Journal = resumeState ?? {
     v: 1,
     name: pkg.name,
@@ -293,7 +314,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     changedFiles,
     createdFiles: plannedFiles.filter((f) => !existsSync(join(cwd, f))),
     done: [],
-    changelog: undefined,
+    changelog,
+    native,
     commitSha: undefined,
     pushed: false,
     published: false,
@@ -316,7 +338,6 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   };
   await save();
 
-  let changelog = resumeState?.changelog;
   let githubRelease = resumeState?.githubRelease;
   let githubReleaseVia: 'api' | 'browser' | undefined;
 
@@ -338,25 +359,14 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       }
       for (const change of native) await write(change.file, change.text);
 
-      if (config.changelog.enabled || config.github.release) {
-        changelog = renderSection(
-          {
-            version,
-            date: isoDate(now()),
-            tagName,
-            previousVersion: pkg.version,
-            previousTag: latestTag ?? render(config.git.tagName, { name: pkg.name, version: pkg.version }),
-          },
-          commits,
-          config.changelog,
-        );
-        state.changelog = changelog;
+      if (changelog !== undefined) {
         if (config.changelog.enabled) {
           const file = config.changelog.file;
-          await write(
-            file,
-            insertSection(await readIfExists(join(cwd, file)), changelog, config.changelog.header),
-          );
+          const existing = await readIfExists(join(cwd, file));
+          // A resumed bump may find the section written already.
+          if (!existing?.includes(changelog)) {
+            await write(file, insertSection(existing, changelog, config.changelog.header));
+          }
         }
         if (dryRun) logger.info(`\n${changelog}\n`);
       }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -103,6 +103,40 @@ describe('resume', () => {
     assert.equal(existsSync(journalFile()), false);
     await release({ cwd: dir, logger, executor: makeExecutor().executor, config: local }); // free to retry
   });
+});
+
+describe('resume after the bump step was cut short', () => {
+  const gradle = 'android/app/build.gradle';
+
+  // A read-only file fails the write for a normal user (not for root, which ignores permissions).
+  it(
+    'writes the whole changelog and the native versions, once',
+    { skip: process.getuid?.() === 0 },
+    async () => {
+      await mkdir(join(dir, 'android/app'), { recursive: true });
+      await writeFile(join(dir, gradle), 'defaultConfig {\n    versionCode 68\n    versionName "1.0.0"\n}\n');
+      git('add', '.');
+      commit('fix: tweak');
+      await chmod(join(dir, gradle), 0o444);
+
+      const config = { git: { push: false }, npm: { publish: false } };
+      await assert.rejects(release({ cwd: dir, logger, executor: makeExecutor().executor, config }));
+      assert.equal(existsSync(join(dir, 'CHANGELOG.md')), false); // stopped before the changelog
+
+      await chmod(join(dir, gradle), 0o644);
+      await release({ cwd: dir, logger, executor: makeExecutor().executor, config, resume: true });
+
+      assert.equal(
+        await readFile(join(dir, gradle), 'utf8'),
+        'defaultConfig {\n    versionCode 69\n    versionName "1.1.0"\n}\n',
+      );
+      const changelog = await readFile(join(dir, 'CHANGELOG.md'), 'utf8');
+      assert.match(changelog, /add widgets/);
+      assert.match(changelog, /tweak/);
+      assert.equal((changelog.match(/## 1\.1\.0/g) ?? []).length, 1);
+      assert.equal(git('status', '--porcelain'), '');
+    },
+  );
 });
 
 describe('undo', () => {

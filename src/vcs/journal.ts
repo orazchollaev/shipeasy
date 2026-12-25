@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import type { NativeChange } from '../package/native.ts';
 import type { Executor } from '../system/exec.ts';
 import * as git from './git.ts';
 
@@ -38,7 +39,10 @@ export interface Journal {
   readonly createdFiles: readonly string[];
   /** Steps that finished. */
   done: Step[];
+  /** The changelog section, rendered before any file is written so a resume writes the same text. */
   changelog: string | undefined;
+  /** New content of the native app files (build.gradle, ...), for the same reason. */
+  readonly native?: readonly NativeChange[];
   commitSha: string | undefined;
   /** The branch and tag were really pushed (a finished `push` step may also mean "nothing to push"). */
   pushed: boolean;
