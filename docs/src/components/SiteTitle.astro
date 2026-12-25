@@ -1,0 +1,86 @@
+---
+/** The header logo, inline so the crate can hop and the ship can dip on hover. */
+import logo from '../assets/logo.svg?raw';
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const svg = logo.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"');
+---
+
+<a href={siteTitleHref} class="site-title">
+  <Fragment set:html={svg} />
+  <span class="sr-only" translate="no">{siteTitle}</span>
+</a>
+
+<style>
+  .site-title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .site-title :global(svg) {
+    width: auto;
+    height: 2rem;
+    overflow: visible;
+  }
+  /* Dark theme uses the reversed logo: white hull and name. */
+  :global([data-theme='dark']) .site-title :global(path) {
+    fill: #fff;
+  }
+  @media print {
+    :global([data-theme='dark']) .site-title :global(path) {
+      fill: #0b1538;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-title:focus-visible :global(rect) {
+      animation: crate-hop 0.6s;
+    }
+    .site-title:focus-visible :global(g path) {
+      animation: ship-dip 0.6s;
+    }
+    @media (hover: hover) {
+      .site-title:hover :global(rect) {
+        animation: crate-hop 0.6s;
+      }
+      .site-title:hover :global(g path) {
+        animation: ship-dip 0.6s;
+      }
+    }
+  }
+  /* Up, down onto the deck, and the ship gives way under the weight. */
+  @keyframes crate-hop {
+    0% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+    }
+    35% {
+      transform: translateY(-9px);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+    }
+    60% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    75% {
+      transform: translateY(3px);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ship-dip {
+    0%,
+    60% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    75% {
+      transform: translateY(3px);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: none;
+    }
+  }
+</style>

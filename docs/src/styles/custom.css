@@ -38,9 +38,6 @@
   --sl-color-black: #ffffff;
 }
 
-.site-title img {
-  height: 2rem;
-}
 /* Home page: wider than the docs, and the first screen belongs to the hero alone. */
 @media (min-width: 50rem) {
   :root[data-has-hero] {

@@ -56,7 +56,7 @@ export default defineConfig({
         },
       ],
       customCss: ['@fontsource-variable/onest', './src/styles/custom.css'],
-      components: { Head: './src/components/Head.astro' },
+      components: { Head: './src/components/Head.astro', SiteTitle: './src/components/SiteTitle.astro' },
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}/og.png` } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
