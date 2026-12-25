@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 const site = 'https://shipeasy.web.app';
-const repo = 'https://github.com/shiftfndev-stack/shipeasy';
+const repo = 'https://github.com/orazchollaev/shipeasy';
 
 /**
  * Group labels in every language.

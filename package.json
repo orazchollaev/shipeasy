@@ -17,10 +17,10 @@
   "homepage": "https://shipeasy.web.app",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shiftfndev-stack/shipeasy.git"
+    "url": "git+https://github.com/orazchollaev/shipeasy.git"
   },
   "bugs": {
-    "url": "https://github.com/shiftfndev-stack/shipeasy/issues"
+    "url": "https://github.com/orazchollaev/shipeasy/issues"
   },
   "type": "module",
   "bin": {
