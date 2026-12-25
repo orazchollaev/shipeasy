@@ -20,6 +20,7 @@ import {
   setLockVersion,
   setVersion,
 } from '../package/pkg.ts';
+import { planNativeVersions, type NativeChange } from '../package/native.ts';
 import { render } from '../core/template.ts';
 import { resolveVersion } from '../core/version.ts';
 import { journalPath, readJournal, STEPS, writeJournal, type Journal, type Step } from '../vcs/journal.ts';
@@ -225,12 +226,16 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   // Files this release changes (recorded in the journal, so `undo` can restore them).
   const lockText = isGo ? undefined : await readIfExists(join(cwd, 'package-lock.json'));
+  // Capacitor / React Native: the app's version name and build number follow the package version.
+  const native: NativeChange[] =
+    isGo || resumeState ? [] : await planNativeVersions(cwd, config.mobile, version);
   const plannedFiles = [
     ...(isGo
       ? moduleChange
         ? ['go.mod']
         : []
       : ['package.json', ...(lockText === undefined ? [] : ['package-lock.json'])]),
+    ...native.map((n) => n.file),
     ...(config.changelog.enabled ? [config.changelog.file] : []),
   ];
   const changedFiles = resumeState ? [...resumeState.changedFiles] : plannedFiles;
@@ -240,6 +245,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     `${pkg.name}: ${pkg.version} → ${version} (${reason})`,
     config.changelog.enabled && `update ${config.changelog.file}`,
     moduleChange && `go.mod: module ${moduleChange.from} → ${moduleChange.to}`,
+    ...native.map((n) => `update ${n.summary}`),
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
@@ -330,6 +336,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
         );
         if (lockText !== undefined) await write('package-lock.json', setLockVersion(lockText, version));
       }
+      for (const change of native) await write(change.file, change.text);
 
       if (config.changelog.enabled || config.github.release) {
         changelog = renderSection(

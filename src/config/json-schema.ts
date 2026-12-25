@@ -42,6 +42,14 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'github.repo': '"owner/name"; false takes it from the git remote.',
   go: 'Go modules.',
   'go.warmProxy': 'After pushing the tag, ask the Go module proxy for the new version.',
+  mobile:
+    'Native app versions (Capacitor, React Native, ...): the version name and build number are updated with every release.',
+  'mobile.android':
+    'build.gradle (or build.gradle.kts) whose versionCode and versionName are updated; false skips Android. Ignored when the file does not exist.',
+  'mobile.ios':
+    'Xcode project.pbxproj whose MARKETING_VERSION and CURRENT_PROJECT_VERSION are updated; false skips iOS. Ignored when the file does not exist.',
+  'mobile.versionCode':
+    'How the build number is chosen: "increment" adds 1 to the current one, "semver" uses major * 1,000,000 + minor * 1,000 + patch (never lower than current + 1).',
   hooks: 'Shell commands run around a release. Variables: ${name}, ${version}, ${tagName}.',
   'hooks.beforeBump': 'Run before any file changes (tests, type checks); a failure changes nothing.',
   'hooks.afterBump': 'Run after the version and the changelog were written, before the commit (builds).',

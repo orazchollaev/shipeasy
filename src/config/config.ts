@@ -67,6 +67,15 @@ export interface GoConfig {
   warmProxy: boolean;
 }
 
+export interface MobileSettings {
+  /** build.gradle of the Android app; false skips Android. Only used when the file exists. */
+  android: string | false;
+  /** project.pbxproj of the iOS app; false skips iOS. Only used when the file exists. */
+  ios: string | false;
+  /** Build number: `increment` (previous + 1) or `semver` (major * 1,000,000 + minor * 1,000 + patch). */
+  versionCode: 'increment' | 'semver';
+}
+
 export interface HooksConfig {
   /** Shell commands run before any file is changed. */
   beforeBump: string[];
@@ -86,6 +95,7 @@ export interface ShipeasyConfig {
   changelog: ChangelogConfig;
   github: GithubConfig;
   go: GoConfig;
+  mobile: MobileSettings;
   hooks: HooksConfig;
 }
 
@@ -141,6 +151,11 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     repo: false,
   },
   go: { warmProxy: true },
+  mobile: {
+    android: 'android/app/build.gradle',
+    ios: 'ios/App/App.xcodeproj/project.pbxproj',
+    versionCode: 'increment',
+  },
   hooks: { beforeBump: [], afterBump: [], afterRelease: [] },
 };
 
@@ -216,6 +231,14 @@ export const CONFIG_SCHEMA: Schema = {
       },
     },
     go: { type: 'object', fields: { warmProxy: bool } },
+    mobile: {
+      type: 'object',
+      fields: {
+        android: { type: 'stringOrFalse' },
+        ios: { type: 'stringOrFalse' },
+        versionCode: { type: 'oneOf', values: ['increment', 'semver'] },
+      },
+    },
     hooks: {
       type: 'object',
       fields: { beforeBump: strings, afterBump: strings, afterRelease: strings },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -8,6 +8,7 @@ import { run } from '../../src/cli/cli.ts';
 import { createExecutor, type Executor } from '../../src/system/exec.ts';
 import { createLogger } from '../../src/system/logger.ts';
 import { release } from '../../src/commands/release.ts';
+import { undo } from '../../src/commands/undo.ts';
 
 const lines: string[] = [];
 const logger = createLogger({ color: false, write: (l) => void lines.push(l) });
@@ -373,5 +374,57 @@ describe('cli', () => {
       0,
     );
     assert.equal(git('tag', '--list', 'v1.0.1'), 'v1.0.1');
+  });
+});
+
+describe('release (Capacitor app)', () => {
+  const gradle = 'android/app/build.gradle';
+  const pbx = 'ios/App/App.xcodeproj/project.pbxproj';
+
+  beforeEach(async () => {
+    await mkdir(join(dir, 'android/app'), { recursive: true });
+    await mkdir(join(dir, 'ios/App/App.xcodeproj'), { recursive: true });
+    await writeFile(join(dir, gradle), 'defaultConfig {\n    versionCode 5\n    versionName "1.0.0"\n}\n');
+    await writeFile(join(dir, pbx), 'CURRENT_PROJECT_VERSION = 5;\nMARKETING_VERSION = 1.0.0;\n');
+    git('add', '.');
+    commit('chore: add native projects');
+  });
+
+  const config = { git: { push: false }, npm: { publish: false } };
+
+  it('bumps the Android and iOS version and build number in the release commit', async () => {
+    await release({ cwd: dir, logger, config });
+    assert.equal(
+      await readFile(join(dir, gradle), 'utf8'),
+      'defaultConfig {\n    versionCode 6\n    versionName "1.1.0"\n}\n',
+    );
+    assert.equal(
+      await readFile(join(dir, pbx), 'utf8'),
+      'CURRENT_PROJECT_VERSION = 6;\nMARKETING_VERSION = 1.1.0;\n',
+    );
+    assert.equal(git('status', '--porcelain'), '');
+    assert.match(git('show', '--stat', '--format=', 'HEAD'), /android\/app\/build\.gradle/);
+  });
+
+  it('can derive the version code from the version, and skip a platform', async () => {
+    await release({
+      cwd: dir,
+      logger,
+      config: { ...config, mobile: { versionCode: 'semver', ios: false } },
+    });
+    assert.match(await readFile(join(dir, gradle), 'utf8'), /versionCode 1001000/);
+    assert.match(await readFile(join(dir, pbx), 'utf8'), /MARKETING_VERSION = 1\.0\.0;/);
+  });
+
+  it('shows the change in the plan and writes nothing in a dry run', async () => {
+    await release({ cwd: dir, logger, dryRun: true, config });
+    assert.ok(lines.some((l) => l.includes('versionCode 5 → 6, versionName 1.0.0 → 1.1.0')));
+    assert.match(await readFile(join(dir, gradle), 'utf8'), /versionCode 5/);
+  });
+
+  it('is rolled back by undo', async () => {
+    await release({ cwd: dir, logger, config });
+    await undo({ cwd: dir, logger });
+    assert.match(await readFile(join(dir, gradle), 'utf8'), /versionCode 5/);
   });
 });

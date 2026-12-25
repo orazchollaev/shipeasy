@@ -363,6 +363,52 @@
         "warmProxy": true
       }
     },
+    "mobile": {
+      "type": "object",
+      "properties": {
+        "android": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "build.gradle (or build.gradle.kts) whose versionCode and versionName are updated; false skips Android. Ignored when the file does not exist.",
+          "default": "android/app/build.gradle"
+        },
+        "ios": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "Xcode project.pbxproj whose MARKETING_VERSION and CURRENT_PROJECT_VERSION are updated; false skips iOS. Ignored when the file does not exist.",
+          "default": "ios/App/App.xcodeproj/project.pbxproj"
+        },
+        "versionCode": {
+          "enum": [
+            "increment",
+            "semver"
+          ],
+          "description": "How the build number is chosen: \"increment\" adds 1 to the current one, \"semver\" uses major * 1,000,000 + minor * 1,000 + patch (never lower than current + 1).",
+          "default": "increment"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Native app versions (Capacitor, React Native, ...): the version name and build number are updated with every release.",
+      "default": {
+        "android": "android/app/build.gradle",
+        "ios": "ios/App/App.xcodeproj/project.pbxproj",
+        "versionCode": "increment"
+      }
+    },
     "hooks": {
       "type": "object",
       "properties": {
