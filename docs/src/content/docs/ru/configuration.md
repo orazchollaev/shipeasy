@@ -29,6 +29,9 @@ description: "Размещайте опции в .shipeasy.json или под к
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Переменная окружения с токеном |
 | `github.repo` | `false` | `"owner/name"` или берётся из git remote |
 | `go.warmProxy` | `true` | После push тега запросить его у прокси модулей Go |
+| `mobile.android` | `"android/app/build.gradle"` | Android `build.gradle`, где обновляются `versionCode` / `versionName`; `false` пропускает |
+| `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Проект Xcode, где обновляются версия и номер сборки; `false` пропускает |
+| `mobile.versionCode` | `"increment"` | `increment` (+1) или `semver` (`major*1 000 000 + minor*1 000 + patch`) |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-команды |
 
 В шаблонах (`commitMessage`, `tagName`, `tagAnnotation`, хуки) можно использовать `${version}`, `${latestVersion}`, `${name}`; неизвестные плейсхолдеры остаются как написаны.

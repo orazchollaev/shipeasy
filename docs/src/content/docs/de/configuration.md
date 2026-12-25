@@ -29,6 +29,9 @@ Lege Optionen in `.shipeasy.json` ab oder unter dem Schlüssel `"shipeasy"` in `
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Umgebungsvariable, die den Token enthält |
 | `github.repo` | `false` | `"owner/name"`, oder aus dem Git-Remote |
 | `go.warmProxy` | `true` | Nach dem Tag-Push den Go-Modul-Proxy danach fragen |
+| `mobile.android` | `"android/app/build.gradle"` | Android-`build.gradle`, dessen `versionCode` / `versionName` aktualisiert werden; `false` überspringt |
+| `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Xcode-Projekt, dessen Version und Build-Nummer aktualisiert werden; `false` überspringt |
+| `mobile.versionCode` | `"increment"` | `increment` (+1) oder `semver` (`major*1.000.000 + minor*1.000 + patch`) |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-Befehle |
 
 Vorlagen (`commitMessage`, `tagName`, `tagAnnotation`, Hooks) dürfen `${version}`, `${latestVersion}`, `${name}` verwenden; unbekannte Platzhalter bleiben unverändert stehen.

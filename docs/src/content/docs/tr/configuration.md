@@ -29,6 +29,9 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Token'ı tutan ortam değişkeni |
 | `github.repo` | `false` | `"owner/name"`, ya da git remote'tan |
 | `go.warmProxy` | `true` | Tag push edildikten sonra Go modül proxy'sinden iste |
+| `mobile.android` | `"android/app/build.gradle"` | `versionCode` / `versionName` güncellenen Android `build.gradle`; `false` atlar |
+| `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Sürümü ve build numarası güncellenen Xcode projesi; `false` atlar |
+| `mobile.versionCode` | `"increment"` | `increment` (+1) veya `semver` (`major*1.000.000 + minor*1.000 + patch`) |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell komutları |
 
 Şablonlar (`commitMessage`, `tagName`, `tagAnnotation`, hook'lar) `${version}`, `${latestVersion}`, `${name}` değişkenlerini kullanabilir; bilinmeyen yer tutucular yazıldığı gibi bırakılır.

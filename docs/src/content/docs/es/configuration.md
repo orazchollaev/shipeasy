@@ -29,6 +29,9 @@ Coloca las opciones en `.shipeasy.json`, o bajo una clave `"shipeasy"` en `packa
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Variable de entorno que contiene el token |
 | `github.repo` | `false` | `"owner/name"`, o tomado del remoto git |
 | `go.warmProxy` | `true` | Tras enviar la etiqueta, pedirla al proxy de módulos de Go |
+| `mobile.android` | `"android/app/build.gradle"` | `build.gradle` de Android cuyos `versionCode` / `versionName` se actualizan; `false` lo omite |
+| `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Proyecto de Xcode cuya versión y número de compilación se actualizan; `false` lo omite |
+| `mobile.versionCode` | `"increment"` | `increment` (+1) o `semver` (`major*1.000.000 + minor*1.000 + patch`) |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Comandos de shell |
 
 Las plantillas (`commitMessage`, `tagName`, `tagAnnotation`, hooks) pueden usar `${version}`, `${latestVersion}`, `${name}`; los placeholders desconocidos se dejan tal cual.
