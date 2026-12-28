@@ -14,7 +14,7 @@ import { createExecutor, type Executor } from '../system/exec.ts';
 import { createLogger } from '../system/logger.ts';
 import * as git from '../vcs/git.ts';
 import { release, type ReleaseOptions, type ReleaseResult } from './release.ts';
-import { isReleaseType } from '../core/semver.ts';
+import { gt, isReleaseType, parse } from '../core/semver.ts';
 
 export interface WorkspaceReleaseOptions extends Omit<
   ReleaseOptions,
@@ -47,9 +47,10 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   const makeExecutor = options.createExecutor ?? ((cwd: string) => createExecutor({ cwd, dryRun, logger }));
   const inc = options.increment;
   const explicit = inc !== undefined && inc !== 'auto';
-  if (explicit && !isReleaseType(inc)) {
+  const exact = explicit && !isReleaseType(inc);
+  if (exact && !parse(inc)) {
     throw new ShipeasyError(
-      `With --workspaces the increment must be a release type (major, minor, patch, ...) or auto, not "${inc}".`,
+      `"${inc}" is neither a version nor a release type (major, minor, patch, ...) or auto.`,
     );
   }
 
@@ -65,6 +66,12 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     if (!isGo) return config.git.tagName;
     const dir = relative(root, pkg.dir).replace(/\\/g, '/');
     return dir === '' ? 'v${version}' : `${dir}/v` + '${version}';
+  };
+
+  // Several packages share one list of GitHub releases, so each title says which package it is.
+  const releaseNameFor = (pkg: WorkspacePackage): string => {
+    const name = isGo ? relative(root, pkg.dir).replace(/\\/g, '/') : pkg.name.replace(/^@/, '');
+    return name === '' ? 'v${version}' : 'v${version}@' + name;
   };
 
   // Go: a nested module is not part of the module above it, so its commits do not count there.
@@ -88,11 +95,21 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     ? publishable.filter((p) => options.filter?.includes(p.name))
     : publishable;
 
+  if (exact) {
+    // Checked for all of them first, so that no release stops halfway through the list.
+    const newer = candidates.filter((p) => !gt(inc.replace(/^v/, ''), p.version));
+    if (newer.length > 0) {
+      throw new ShipeasyError(
+        `Version ${inc} must be greater than ${newer.map((p) => `${p.name}@${p.version}`).join(', ')}. Use --filter to choose packages.`,
+      );
+    }
+  }
+
   // 1. which packages changed on their own?
   const reasons = new Map<string, string>();
   for (const pkg of candidates) {
     if (explicit) {
-      reasons.set(pkg.name, `${inc} bump`);
+      reasons.set(pkg.name, exact ? `version ${inc.replace(/^v/, '')}` : `${inc} bump`);
       continue;
     }
     const exec = makeExecutor(pkg.dir);
@@ -148,13 +165,13 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
       configRoot: root,
       scoped: true,
       excludePaths: nestedOf(pkg),
-      defaults: WORKSPACE_DEFAULTS,
+      defaults: { ...WORKSPACE_DEFAULTS, github: { releaseName: releaseNameFor(pkg) } },
       ...(isGo && {
         config: { ...options.config, git: { ...options.config?.git, tagName: tagNameFor(pkg) } },
       }),
       executor: makeExecutor(pkg.dir),
       dependencyUpdates: updates,
-      increment: patchOnly.has(pkg.name) && !explicit ? 'patch' : inc,
+      increment: patchOnly.has(pkg.name) && (!explicit || exact) ? 'patch' : inc,
     });
     released[pkg.name] = result.version;
     results.push(result);

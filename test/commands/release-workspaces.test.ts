@@ -193,7 +193,48 @@ describe('releaseWorkspaces', () => {
       releaseWorkspaces({ cwd: dir, logger, filter: ['nope'] }),
       /Unknown workspace package: nope/,
     );
-    await assert.rejects(releaseWorkspaces({ cwd: dir, logger, increment: '9.9.9' }), /release type/);
+    await assert.rejects(releaseWorkspaces({ cwd: dir, logger, increment: 'huge' }), /release type/);
+  });
+
+  it('sets an exact version; dependents still get a patch', async () => {
+    const results = await releaseWorkspaces({
+      cwd: dir,
+      logger,
+      createExecutor: makeExecutor,
+      increment: '3.0.0',
+      filter: ['@me/core'],
+      config: { ...base },
+    });
+    assert.deepEqual(
+      results.map((r) => `${r.name}@${r.version}`),
+      ['@me/core@3.0.0', '@me/cli@0.5.1'],
+    );
+    assert.equal((await json('packages/cli/package.json')).dependencies['@me/core'], '^3.0.0');
+
+    await assert.rejects(
+      releaseWorkspaces({ cwd: dir, logger, createExecutor: makeExecutor, increment: '2.5.0' }),
+      /must be greater than @me\/core@3\.0\.0/,
+    );
+    assert.equal(git('tag', '--list', '*@2.5.0'), '');
+  });
+
+  it('names the package in the GitHub release title, unless the config has a title', async () => {
+    git('remote', 'add', 'origin', 'https://github.com/me/repo.git');
+    const plan = async (github: object) => {
+      lines.length = 0;
+      await releaseWorkspaces({
+        cwd: dir,
+        logger,
+        dryRun: true,
+        increment: 'minor',
+        filter: ['@me/utils'],
+        config: { github: { release: true, ...github } },
+        env: { GITHUB_TOKEN: 'x' },
+      });
+      return lines.join('\n');
+    };
+    assert.match(await plan({}), /GitHub release v2\.1\.0@me\/utils /);
+    assert.match(await plan({ releaseName: '${name} ${version}' }), /GitHub release @me\/utils 2\.1\.0 /);
   });
 
   it('dry run changes nothing', async () => {

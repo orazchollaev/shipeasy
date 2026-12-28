@@ -227,7 +227,7 @@ How it works:
   "github": {
     "release": true,
     "draft": false,                  // true = create a draft you publish by hand
-    "releaseName": "v${version}",    // title; variables: version, name
+    "releaseName": "v${version}",    // title; variables: version, name (with --workspaces: "v${version}@<package>")
     "notes": "${changelog}",         // release body template, see below
     "tokenEnv": "GITHUB_TOKEN",
     "repo": false                    // or "me/repo"
@@ -270,10 +270,11 @@ Workspaces come from `pnpm-workspace.yaml` or the `workspaces` field of the root
 
 - **Changed since its own last tag?** Only commits that touched the package directory count, so `core` is not released because `cli` changed. The bump comes from those commits.
 - **Own tag, commit and changelog:** `@me/core@1.2.0`, `chore(release): @me/core@1.2.0`, `packages/core/CHANGELOG.md`. Override with `git.tagName` / `git.commitMessage` (the `${name}` variable is available).
+- **GitHub release title with the package name:** `v1.2.0@me/core`, so releases of different packages are easy to tell apart. Override with `github.releaseName`.
 - **Dependents follow.** If `cli` depends on `core` and `core` is released, `cli`'s range is updated (`^1.0.0` → `^2.0.0`; `workspace:` ranges are left alone) and `cli` gets a patch release. Dependencies are always released first.
 - Private packages are skipped. One confirmation is asked for the whole plan. The shared config is read from the repository root.
 
-With `--workspaces` the increment must be a release type (or `auto`), not an exact version. Programmatic: `releaseWorkspaces(options)`.
+An exact version works too: `shipeasy -w --filter @me/core 3.0.0`. Without `--filter`, every public package gets it. Programmatic: `releaseWorkspaces(options)`.
 
 ## Mobile apps (Capacitor)
 
