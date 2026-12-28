@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-28)
+
+### Features
+
+- name the package in workspace release titles and accept exact versions (bf79423)
+
 ## 0.5.2 (2026-12-25)
 
 ### Bug Fixes
