@@ -183,6 +183,7 @@ Everything is configurable under `changelog`:
     "file": "CHANGELOG.md",           // e.g. "docs/HISTORY.md"
     "header": "# Changelog",          // used when the file is created
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // ready-made titles: "plain", "emoji" or "badges"
     "sections": [                     // order = order in the file; unlisted types are hidden
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -198,6 +199,8 @@ Everything is configurable under `changelog`:
 ```
 
 Variables available in `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. In `commitUrl`: `${hash}`, `${shortHash}`.
+
+`style` picks ready-made section titles: `plain` (default, `### Features`), `emoji` (`### ✨ Features`) or `badges` (colored labels from shields.io). Your own `sections`, `breakingTitle` and `otherTitle` win over it. [See all three](https://shipeasy.web.app/changelog/#styles).
 
 Or switch it off for one run: `shipeasy --no-changelog`.
 

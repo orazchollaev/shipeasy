@@ -52,6 +52,8 @@ export interface ChangelogConfig {
   header: string;
   /** Heading of each release. Variables: version, date, tagName, previousVersion, previousTag. */
   heading: string;
+  /** Ready-made section titles; `sections`, `breakingTitle` and `otherTitle` override them. */
+  style: 'plain' | 'emoji' | 'badges';
   /** Which commit types are listed, in order. Types not listed are left out. */
   sections: ChangelogSection[];
   breakingTitle: string;
@@ -129,6 +131,7 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     file: 'CHANGELOG.md',
     header: '# Changelog',
     heading: '## ${version} (${date})',
+    style: 'plain',
     sections: [
       { type: 'feat', title: 'Features' },
       { type: 'fix', title: 'Bug Fixes' },
@@ -212,6 +215,7 @@ export const CONFIG_SCHEMA: Schema = {
         file: str,
         header: str,
         heading: str,
+        style: { type: 'oneOf', values: ['plain', 'emoji', 'badges'] },
         sections: { type: 'sections' },
         breakingTitle: str,
         otherTitle: { type: 'stringOrFalse' },
@@ -332,10 +336,42 @@ function mergeInto(target: Json, patch: Json): Json {
   return target;
 }
 
+/** Emoji and badge color of each section title, by commit type. */
+const TITLE_MARKS: Readonly<Record<string, readonly [emoji: string, color: string]>> = {
+  breaking: ['💥', 'd1242f'],
+  feat: ['✨', '1a7f37'],
+  fix: ['🐛', 'bc4c00'],
+  perf: ['⚡', '8250df'],
+  refactor: ['♻️', '0e7490'],
+  docs: ['📚', '0969da'],
+  revert: ['⏪', '6e7781'],
+  other: ['📦', '57606a'],
+};
+
+/** The default section titles, decorated for a changelog style. */
+function styleLayer(style: ChangelogConfig['style'] | undefined): ConfigInput {
+  if (style !== 'emoji' && style !== 'badges') return {};
+  const decorate = (type: string, title: string): string => {
+    const [emoji, color] = TITLE_MARKS[type]!;
+    return style === 'emoji'
+      ? `${emoji} ${title}`
+      : `![${title}](https://img.shields.io/badge/${title.replaceAll(' ', '_')}-${color}?style=for-the-badge)`;
+  };
+  const { sections, breakingTitle, otherTitle } = DEFAULT_CONFIG.changelog;
+  return {
+    changelog: {
+      sections: sections.map(({ type, title }) => ({ type, title: decorate(type, title) })),
+      breakingTitle: decorate('breaking', breakingTitle),
+      otherTitle: otherTitle && decorate('other', otherTitle),
+    },
+  };
+}
+
 /** Layers partial configs over the defaults; later layers win. Arrays are replaced, not concatenated. */
 export function resolveConfig(...layers: readonly ConfigInput[]): ShipeasyConfig {
   const base = structuredClone(DEFAULT_CONFIG) as unknown as Json;
-  for (const layer of layers) mergeInto(base, layer as Json);
+  const style = layers.map((layer) => layer.changelog?.style).findLast((s) => s !== undefined);
+  for (const layer of [styleLayer(style), ...layers]) mergeInto(base, layer as Json);
   return base as unknown as ShipeasyConfig;
 }
 

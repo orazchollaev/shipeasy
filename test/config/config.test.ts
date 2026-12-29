@@ -57,6 +57,34 @@ describe('config', () => {
     );
   });
 
+  it('styles the changelog titles; explicit titles win', () => {
+    const emoji = resolveConfig({ changelog: { style: 'emoji', otherTitle: false } }).changelog;
+    assert.deepEqual(emoji.sections[0], { type: 'feat', title: '✨ Features' });
+    assert.equal(emoji.breakingTitle, '💥 BREAKING CHANGES');
+    assert.equal(emoji.otherTitle, false);
+
+    const badges = resolveConfig(
+      { changelog: { style: 'emoji' } },
+      { changelog: { style: 'badges' } },
+    ).changelog;
+    assert.equal(
+      badges.sections[1]?.title,
+      '![Bug Fixes](https://img.shields.io/badge/Bug_Fixes-bc4c00?style=for-the-badge)',
+    );
+    assert.equal(badges.sections.length, DEFAULT_CONFIG.changelog.sections.length);
+
+    const sections = [{ type: 'feat', title: 'New' }];
+    assert.deepEqual(
+      resolveConfig({ changelog: { style: 'badges', sections } }).changelog.sections,
+      sections,
+    );
+    assert.deepEqual(resolveConfig({ changelog: { style: 'plain' } }), DEFAULT_CONFIG);
+    assert.throws(
+      () => parseConfig({ changelog: { style: 'neon' } }, 't'),
+      /"changelog.style" must be one of/,
+    );
+  });
+
   it('validates github options', () => {
     assert.throws(() => parseConfig({ github: { notes: 1 } }, 't'), /"github.notes"/);
     assert.deepEqual(parseConfig({ github: { notes: '${changelog}', repo: 'a/b' } }, 't'), {

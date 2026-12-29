@@ -167,6 +167,15 @@
           "description": "Heading of each release. Variables: ${version}, ${date}, ${tagName}, ${previousVersion}, ${previousTag}.",
           "default": "## ${version} (${date})"
         },
+        "style": {
+          "enum": [
+            "plain",
+            "emoji",
+            "badges"
+          ],
+          "description": "Ready-made section titles: \"plain\" text, \"emoji\", or \"badges\" (colored images from img.shields.io). sections, breakingTitle and otherTitle override them.",
+          "default": "plain"
+        },
         "sections": {
           "type": "array",
           "items": {
@@ -260,6 +269,7 @@
         "file": "CHANGELOG.md",
         "header": "# Changelog",
         "heading": "## ${version} (${date})",
+        "style": "plain",
         "sections": [
           {
             "type": "feat",

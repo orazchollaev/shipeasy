@@ -3,6 +3,8 @@ title: "Changelog"
 description: "По умолчанию каждый релиз добавляет новый раздел в начало CHANGELOG.md; он формируется из коммитов с момента предыдущего тега. Если файла нет, он создаётся…"
 ---
 
+import ChangelogStyle from '../../../components/ChangelogStyle.astro';
+
 **По умолчанию каждый релиз добавляет новый раздел в начало `CHANGELOG.md`**; он формируется из коммитов с момента предыдущего тега. Если файла нет, он создаётся; старые разделы никогда не изменяются. Changelog попадает в тот же коммит, что и повышение версии.
 
 Пример результата:
@@ -39,6 +41,7 @@ description: "По умолчанию каждый релиз добавляет
     "file": "CHANGELOG.md",           // например, "docs/HISTORY.md"
     "header": "# Changelog",          // используется при создании файла
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // готовые заголовки: "plain", "emoji" или "badges"
     "sections": [                     // порядок = порядок в файле; типы вне списка скрыты
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -56,3 +59,31 @@ description: "По умолчанию каждый релиз добавляет
 Переменные в `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. В `commitUrl`: `${hash}`, `${shortHash}`.
 
 Чтобы отключить для одного запуска: `shipeasy --no-changelog`.
+
+## Стили
+
+Готовое оформление заголовков разделов выбирается в `changelog.style`:
+
+```json
+{ "changelog": { "style": "emoji" } }
+```
+
+### `plain`
+
+По умолчанию: только текст.
+
+<ChangelogStyle style="plain" />
+
+### `emoji`
+
+Эмодзи перед каждым заголовком.
+
+<ChangelogStyle style="emoji" />
+
+### `badges`
+
+Цветные метки. Это изображения с [shields.io](https://shields.io): они видны на GitHub и требуют подключения к сети, а в обычном текстовом редакторе видны ссылки на изображения.
+
+<ChangelogStyle style="badges" />
+
+Собственные `sections`, `breakingTitle` и `otherTitle` всегда важнее стиля. Новый стиль действует со следующего релиза; старые разделы не меняются.

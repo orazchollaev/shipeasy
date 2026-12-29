@@ -3,6 +3,8 @@ title: "Changelog"
 description: "Varsayılan olarak her release, CHANGELOG.md dosyasının en üstüne yeni bir bölüm ekler; bölüm bir önceki tag'den beri yapılan commit'lerden üretilir. Dosya…"
 ---
 
+import ChangelogStyle from '../../../components/ChangelogStyle.astro';
+
 **Varsayılan olarak her release, `CHANGELOG.md` dosyasının en üstüne yeni bir bölüm ekler**; bölüm bir önceki tag'den beri yapılan commit'lerden üretilir. Dosya yoksa oluşturulur, eski bölümlere asla dokunulmaz. Changelog, sürüm değişikliğiyle aynı commit'e dahil edilir.
 
 Örnek çıktı:
@@ -39,6 +41,7 @@ Her şey `changelog` altından ayarlanabilir:
     "file": "CHANGELOG.md",           // ör. "docs/HISTORY.md"
     "header": "# Changelog",          // dosya oluşturulurken kullanılır
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // hazır başlıklar: "plain", "emoji" veya "badges"
     "sections": [                     // sıra = dosyadaki sıra; listelenmeyen tipler gizlenir
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -56,3 +59,31 @@ Her şey `changelog` altından ayarlanabilir:
 `heading` içinde kullanılabilen değişkenler: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. `commitUrl` içinde: `${hash}`, `${shortHash}`.
 
 Tek bir çalıştırma için kapatmak istersen: `shipeasy --no-changelog`.
+
+## Stiller
+
+Bölüm başlıkları için hazır bir görünümü `changelog.style` ile seç:
+
+```json
+{ "changelog": { "style": "emoji" } }
+```
+
+### `plain`
+
+Varsayılan: yalnızca metin.
+
+<ChangelogStyle style="plain" />
+
+### `emoji`
+
+Her başlığın önünde bir emoji.
+
+<ChangelogStyle style="emoji" />
+
+### `badges`
+
+Renkli etiketler. Bunlar [shields.io](https://shields.io) üzerinden gelen görsellerdir; GitHub'da görünürler ve internet bağlantısı gerektirirler. Düz metin editöründe görsel linkleri görünür.
+
+<ChangelogStyle style="badges" />
+
+Kendi yazdığın `sections`, `breakingTitle` ve `otherTitle` her zaman stilin önüne geçer. Yeni stil bir sonraki release'ten itibaren geçerli olur; eski bölümler olduğu gibi kalır.

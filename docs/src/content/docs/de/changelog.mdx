@@ -3,6 +3,8 @@ title: "Changelog"
 description: "Standardmäßig fügt jedes Release oben in CHANGELOG.md einen neuen Abschnitt hinzu, erstellt aus den Commits seit dem vorherigen Tag. Die Datei wird angelegt…"
 ---
 
+import ChangelogStyle from '../../../components/ChangelogStyle.astro';
+
 **Standardmäßig fügt jedes Release oben in `CHANGELOG.md` einen neuen Abschnitt hinzu**, erstellt aus den Commits seit dem vorherigen Tag. Die Datei wird angelegt, falls sie nicht existiert; ältere Abschnitte bleiben unangetastet. Der Changelog wird zusammen mit der Versionserhöhung committet.
 
 Beispielausgabe:
@@ -39,6 +41,7 @@ Alles lässt sich unter `changelog` konfigurieren:
     "file": "CHANGELOG.md",           // z. B. "docs/HISTORY.md"
     "header": "# Changelog",          // wird beim Anlegen der Datei verwendet
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // fertige Titel: "plain", "emoji" oder "badges"
     "sections": [                     // Reihenfolge = Reihenfolge in der Datei; nicht aufgeführte Typen werden ausgeblendet
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -56,3 +59,31 @@ Alles lässt sich unter `changelog` konfigurieren:
 Verfügbare Variablen in `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. In `commitUrl`: `${hash}`, `${shortHash}`.
 
 Oder für einen einzelnen Lauf abschalten: `shipeasy --no-changelog`.
+
+## Stile
+
+Mit `changelog.style` wählst du ein fertiges Aussehen für die Abschnittstitel:
+
+```json
+{ "changelog": { "style": "emoji" } }
+```
+
+### `plain`
+
+Der Standard: nur Text.
+
+<ChangelogStyle style="plain" />
+
+### `emoji`
+
+Ein Emoji vor jedem Titel.
+
+<ChangelogStyle style="emoji" />
+
+### `badges`
+
+Farbige Labels. Es sind Bilder von [shields.io](https://shields.io): Sie erscheinen auf GitHub und brauchen eine Netzwerkverbindung; ein Texteditor zeigt die Bildlinks.
+
+<ChangelogStyle style="badges" />
+
+Eigene `sections`, `breakingTitle` und `otherTitle` haben immer Vorrang vor dem Stil. Ein neuer Stil gilt ab dem nächsten Release; ältere Abschnitte bleiben unverändert.

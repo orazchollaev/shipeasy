@@ -3,6 +3,8 @@ title: "Changelog"
 description: "De forma predeterminada, cada release añade una sección nueva al principio de CHANGELOG.md, creada a partir de los commits desde el tag anterior. El archivo…"
 ---
 
+import ChangelogStyle from '../../../components/ChangelogStyle.astro';
+
 **De forma predeterminada, cada release añade una sección nueva al principio de `CHANGELOG.md`**, creada a partir de los commits desde el tag anterior. El archivo se crea si no existe; las secciones anteriores nunca se tocan. El changelog se incluye en el mismo commit que el cambio de versión.
 
 Ejemplo de salida:
@@ -39,6 +41,7 @@ Todo se configura en `changelog`:
     "file": "CHANGELOG.md",           // p. ej. "docs/HISTORY.md"
     "header": "# Changelog",          // se usa al crear el archivo
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // títulos predefinidos: "plain", "emoji" o "badges"
     "sections": [                     // orden = orden en el archivo; los tipos no listados se ocultan
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -56,3 +59,31 @@ Todo se configura en `changelog`:
 Variables disponibles en `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. En `commitUrl`: `${hash}`, `${shortHash}`.
 
 O desactívalo para una sola ejecución: `shipeasy --no-changelog`.
+
+## Estilos
+
+Elige un aspecto predefinido para los títulos de las secciones con `changelog.style`:
+
+```json
+{ "changelog": { "style": "emoji" } }
+```
+
+### `plain`
+
+El predeterminado: solo texto.
+
+<ChangelogStyle style="plain" />
+
+### `emoji`
+
+Un emoji delante de cada título.
+
+<ChangelogStyle style="emoji" />
+
+### `badges`
+
+Etiquetas de colores. Son imágenes de [shields.io](https://shields.io): se ven en GitHub y necesitan conexión; un editor de texto muestra los enlaces a las imágenes.
+
+<ChangelogStyle style="badges" />
+
+Tus propios `sections`, `breakingTitle` y `otherTitle` siempre tienen prioridad sobre el estilo. Un estilo nuevo se aplica a partir del siguiente release; las secciones anteriores no cambian.

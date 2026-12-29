@@ -27,6 +27,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'changelog.header': 'Top-level heading used when the file has to be created.',
   'changelog.heading':
     'Heading of each release. Variables: ${version}, ${date}, ${tagName}, ${previousVersion}, ${previousTag}.',
+  'changelog.style':
+    'Ready-made section titles: "plain" text, "emoji", or "badges" (colored images from img.shields.io). sections, breakingTitle and otherTitle override them.',
   'changelog.sections': 'Which commit types are listed, in order. Types that are not listed are left out.',
   'changelog.breakingTitle': 'Title of the section with breaking changes.',
   'changelog.otherTitle': 'Title for commits that are not conventional; false leaves them out.',

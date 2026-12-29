@@ -3,6 +3,8 @@ title: "Changelog"
 description: "By default, every release adds a new section at the top of CHANGELOG.md, created from the commits since the previous tag. The file is created if it does not…"
 ---
 
+import ChangelogStyle from '../../components/ChangelogStyle.astro';
+
 **By default, every release adds a new section at the top of `CHANGELOG.md`**, created from the commits since the previous tag. The file is created if it does not exist; older sections are never touched. The changelog is committed together with the version bump.
 
 Example output:
@@ -39,6 +41,7 @@ Everything is configurable under `changelog`:
     "file": "CHANGELOG.md",           // e.g. "docs/HISTORY.md"
     "header": "# Changelog",          // used when the file is created
     "heading": "## [${version}](https://github.com/me/repo/compare/${previousTag}...${tagName}) (${date})",
+    "style": "plain",                 // ready-made titles: "plain", "emoji" or "badges"
     "sections": [                     // order = order in the file; unlisted types are hidden
       { "type": "feat",     "title": "✨ Features" },
       { "type": "fix",      "title": "🐛 Fixes" },
@@ -56,3 +59,31 @@ Everything is configurable under `changelog`:
 Variables available in `heading`: `${version}`, `${date}` (YYYY-MM-DD), `${tagName}`, `${previousVersion}`, `${previousTag}`. In `commitUrl`: `${hash}`, `${shortHash}`.
 
 Or switch it off for one run: `shipeasy --no-changelog`.
+
+## Styles
+
+Pick a ready-made look for the section titles with `changelog.style`:
+
+```json
+{ "changelog": { "style": "emoji" } }
+```
+
+### `plain`
+
+The default: text only.
+
+<ChangelogStyle style="plain" />
+
+### `emoji`
+
+An emoji in front of every title.
+
+<ChangelogStyle style="emoji" />
+
+### `badges`
+
+Colored labels. They are images from [shields.io](https://shields.io), so they show up on GitHub and need a network connection; a plain text editor shows the image links.
+
+<ChangelogStyle style="badges" />
+
+Your own `sections`, `breakingTitle` and `otherTitle` always win over the style. A new style applies from the next release; older sections stay as they are.
