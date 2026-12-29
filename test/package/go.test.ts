@@ -3,13 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import {
-  detectEcosystem,
-  parseGoWork,
-  parseModulePath,
-  setModuleMajor,
-  versionFromTag,
-} from '../../src/package/go.ts';
+import { detectEcosystem } from '../../src/package/project.ts';
+import { parseGoWork, parseModulePath, setModuleMajor, versionFromTag } from '../../src/package/go.ts';
 
 describe('go helpers', () => {
   it('reads the module path', () => {

@@ -17,7 +17,7 @@
   <a href="#configuration-reference"><b>Configuration</b></a>
 </p>
 
-Zero-dependency, type-safe release automation for npm and pnpm packages and Go modules — a small, modular alternative to `release-it`.
+Zero-dependency, type-safe release automation for npm, Go, Rust, Python and Java — a small, modular alternative to `release-it`.
 
 One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
 
@@ -37,6 +37,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Monorepos](#monorepos)
 - [Mobile apps (Capacitor)](#mobile-apps-capacitor)
 - [Go modules](#go-modules)
+- [Rust, Python and Java](#rust-python-and-java)
 - [Resume and undo](#resume-and-undo)
 - [JavaScript package managers](#javascript-package-managers)
 - [Hooks](#hooks)
@@ -298,6 +299,20 @@ shipeasy releases Go modules too. Go has no version file: the version is the git
 - **Major 2+:** the module path must end in `/vN`, so shipeasy rewrites the `module` line of `go.mod` and warns you to update your import paths.
 - **`go.work`:** `shipeasy --workspaces` releases each `use`d module on its own, tagged `dir/vX.Y.Z` (root module: `vX.Y.Z`). Nested modules do not count towards the module above them.
 
+## Rust, Python and Java
+
+shipeasy finds the project file, updates the version in it and publishes with the usual tool of the language. Changelog, tags, GitHub releases, hooks, `--dry-run`, `--resume` and `undo` work as for npm.
+
+| | Rust | Python | Java |
+| --- | --- | --- | --- |
+| Version in | `Cargo.toml`, `Cargo.lock` | `pyproject.toml`, `uv.lock` | `pom.xml`, `gradle.properties`, `build.gradle(.kts)` |
+| Published with | `cargo publish` | Poetry, uv, `build` + `twine` | `mvn deploy`, `gradle publish` |
+| Publishes by default | yes | yes | no |
+
+To skip publishing, pass `--no-publish` or set `rust.publish` / `python.publish` to `false`. Before a release that publishes, shipeasy checks that the tool is installed.
+
+Java publishing is off until you set `"java": { "publish": true }`, because the build file must first say where to publish. A `-SNAPSHOT` version is released as the final version. `--workspaces` works with npm and Go only. [More](https://shipeasy.web.app/languages/).
+
 ## Resume and undo
 
 Every step of a release is recorded in `.git/shipeasy/` (never tracked, never dirties the tree). If a step fails (publishing asks for an OTP, a hook breaks, the network drops) you are not left half-released:
@@ -365,7 +380,8 @@ shipeasy [increment] [options]
 | `-c, --config <file>` | Use this config file |
 | `--no-git` | Skip commit, tag and push |
 | `--no-push` | Skip push only |
-| `--no-npm` | Skip publishing |
+| `--no-publish` | Do not publish to any registry |
+| `--no-npm` | Skip npm publishing |
 | `--no-changelog` | Don't update the changelog this time |
 | `--github-release` / `--no-github-release` | Create (or skip) the GitHub release for this run |
 | `--verbose` | Print every command that is run |
@@ -400,6 +416,9 @@ Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. 
 | `github.notes` | `"${changelog}"` | Release notes template |
 | `github.tokenEnv` | `"GITHUB_TOKEN"` | Env variable holding the token |
 | `github.repo` | `false` | `"owner/name"`, or from the git remote |
+| `rust.publish` | `true` | Run `cargo publish` |
+| `python.publish` | `true` | Build and upload to PyPI |
+| `java.publish` | `false` | Run `mvn deploy` or `gradle publish` |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell commands |
 
 Templates (`commitMessage`, `tagName`, `tagAnnotation`, hooks) may use `${version}`, `${latestVersion}`, `${name}`; unknown placeholders are left as written.
@@ -466,7 +485,7 @@ src/
   commands/   release.ts, init.ts     the release pipeline and `shipeasy init`
   config/     config.ts               defaults, validation, layering, loading
   core/       pure logic, no I/O      semver, conventional, changelog, version, template, errors
-  package/    pkg.ts, pm.ts           package.json / lockfile edits, npm vs pnpm
+  package/    pkg.ts, pm.ts           package.json / lockfile edits; go, rust, python, java
   system/     exec, logger, browser   process runner (writes skipped in dry-run), logging, opening URLs
   vcs/        git.ts, github.ts       git operations, GitHub repo parsing and release API
   index.ts                            public API

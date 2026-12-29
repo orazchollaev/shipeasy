@@ -41,7 +41,9 @@ export function resolveVersion(input: ResolveInput): ResolvedVersion {
       'Nothing to release: no commits since the last release. Pass an explicit increment to force one.',
     );
   }
-  if ((parse(current)?.prerelease.length ?? 0) > 0) {
+  // Java: 1.2.0-SNAPSHOT is the work towards 1.2.0, not a prerelease to continue.
+  const [preId] = parse(current)?.prerelease ?? [];
+  if (preId !== undefined && preId !== 'SNAPSHOT') {
     return { version: increment(current, 'prerelease', preid), reason: 'continuing prerelease' };
   }
   const bump = recommendBump(commits) ?? 'patch';

@@ -22,7 +22,7 @@ Diese Werkzeuge lösen dasselbe Problem auf unterschiedliche Weise. Der größte
 | Schreibt eine Changelog-Datei | Ja | Plugin | Plugin | Ja | Nein | Ja |
 | Publiziert auf npm | Ja | Ja | Ja | Ja | Ja | Nein |
 | Monorepos | Ja | Plugin | Community | Ja | Nein | Ja |
-| Außer npm | Go, App-Versionen | Plugin | Plugin | Nur Versionen | Nein | Viele Sprachen |
+| Außer npm | Go, Rust, Python, Java, App-Versionen | Plugin | Plugin | Nur Versionen | Nein | Viele Sprachen |
 | GitLab-Releases | Nein | Ja | Plugin | Nein | Nein | Nein |
 | Plugin-System | Nein | Ja | Ja | Nein | Nein | Eingebaute |
 | Fertiges Release zurückrollen | Ja | Nein | Nein | Nein | Nein | Nein |
@@ -56,12 +56,12 @@ Mediane aus 7 Läufen im Dezember 2026 mit shipeasy 0.5.1 und release-it 21.3.0 
 
 ## Welches passt zu dir
 
-- **shipeasy**: du willst einen Befehl für das ganze Release, vorher eine Vorschau und keine zusätzlichen Abhängigkeiten. Gut für npm-Pakete, Go-Module und kleine Monorepos.
+- **shipeasy**: du willst einen Befehl für das ganze Release, vorher eine Vorschau und keine zusätzlichen Abhängigkeiten. Gut für Pakete für npm, Go, Rust, Python und Java und kleine Monorepos.
 - **release-it**: du brauchst GitLab oder ein Plugin für etwas Ungewöhnliches.
 - **semantic-release**: jeder Merge soll veröffentlicht werden, ohne dass jemand entscheidet.
 - **Changesets**: ein größeres Monorepo mit vielen Beitragenden, in dem Release Notes mit jedem Pull Request von Hand geschrieben werden.
 - **np**: du veröffentlichst ein einzelnes npm-Paket vom eigenen Rechner und willst geführte Fragen und viele Sicherheitsprüfungen.
-- **release-please**: dein Team will jedes Release als Pull Request auf GitHub prüfen, oder ihr nutzt eine andere Sprache als JavaScript oder Go.
+- **release-please**: dein Team will jedes Release als Pull Request auf GitHub prüfen, oder ihr nutzt eine Sprache, die shipeasy nicht unterstützt.
 
 shipeasy ist auch das jüngste davon. Die erste Version erschien im Dezember 2026, die anderen sind seit Jahren im Einsatz. Wenn dir eine lange Erfolgsgeschichte am wichtigsten ist, nimm eines von ihnen.
 

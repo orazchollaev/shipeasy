@@ -8,7 +8,7 @@ Lege Optionen in `.shipeasy.json` ab oder unter dem Schlüssel `"shipeasy"` in `
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease-Bezeichner |
-| `ecosystem` | `"auto"` | `auto`, `npm` oder `go` (`auto`: `package.json` mit Version → npm, sonst `go.mod` → Go) |
+| `ecosystem` | `"auto"` | `auto`, `npm`, `go`, `rust`, `python` oder `java`; siehe [Erkennung](/de/languages/) |
 | `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) oder `bun` |
 | `git.commit` | `true` | Das Release committen |
 | `git.tag` | `true` | Einen annotierten Tag erstellen |
@@ -32,6 +32,9 @@ Lege Optionen in `.shipeasy.json` ab oder unter dem Schlüssel `"shipeasy"` in `
 | `mobile.android` | `"android/app/build.gradle"` | Android-`build.gradle`, dessen `versionCode` / `versionName` aktualisiert werden; `false` überspringt |
 | `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Xcode-Projekt, dessen Version und Build-Nummer aktualisiert werden; `false` überspringt |
 | `mobile.versionCode` | `"increment"` | `increment` (+1) oder `semver` (`major*1.000.000 + minor*1.000 + patch`) |
+| `rust.publish` | `true` | `cargo publish` ausführen |
+| `python.publish` | `true` | Bauen und zu PyPI hochladen |
+| `java.publish` | `false` | `mvn deploy` oder `gradle publish` ausführen |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-Befehle |
 
 Vorlagen (`commitMessage`, `tagName`, `tagAnnotation`, Hooks) dürfen `${version}`, `${latestVersion}`, `${name}` verwenden; unbekannte Platzhalter bleiben unverändert stehen.

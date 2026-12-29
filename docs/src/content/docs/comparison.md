@@ -22,7 +22,7 @@ These tools solve the same problem in different ways. The biggest difference is 
 | Writes a changelog file | Yes | Plugin | Plugin | Yes | No | Yes |
 | Publishes to npm | Yes | Yes | Yes | Yes | Yes | No |
 | Monorepos | Yes | Plugin | Community | Yes | No | Yes |
-| Other than npm | Go, app versions | Plugins | Plugins | Versions only | No | Many languages |
+| Other than npm | Go, Rust, Python, Java, app versions | Plugins | Plugins | Versions only | No | Many languages |
 | GitLab releases | No | Yes | Plugin | No | No | No |
 | Plugin system | No | Yes | Yes | No | No | Built-in only |
 | Undo a finished release | Yes | No | No | No | No | No |
@@ -56,12 +56,12 @@ Medians of 7 runs in December 2026 with shipeasy 0.5.1 and release-it 21.3.0 wit
 
 ## Which one to choose
 
-- **shipeasy**: you want one command that does the whole release, a preview first, and no extra dependencies. Good for npm packages, Go modules and small monorepos.
+- **shipeasy**: you want one command that does the whole release, a preview first, and no extra dependencies. Good for packages in npm, Go, Rust, Python and Java, and small monorepos.
 - **release-it**: you need GitLab, or a plugin for something unusual.
 - **semantic-release**: every merge should be released without anyone deciding.
 - **Changesets**: a larger monorepo with many contributors, where release notes are written by hand with each pull request.
 - **np**: you publish a single npm package from your own machine and want guided prompts and many safety checks.
-- **release-please**: your team wants to review each release as a pull request on GitHub, or you use a language other than JavaScript or Go.
+- **release-please**: your team wants to review each release as a pull request on GitHub, or you use a language shipeasy does not support.
 
 shipeasy is also the youngest of these. Its first version came out in December 2026, while the others have years of use behind them. If a long track record matters most to you, pick one of them.
 

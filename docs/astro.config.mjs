@@ -22,7 +22,7 @@ export default defineConfig({
     starlight({
       title: 'shipeasy',
       description:
-        'Zero-dependency, type-safe release automation for npm, pnpm and Go: bump, changelog, git tag, push and publish in one command.',
+        'Zero-dependency, type-safe release automation for npm, Go, Rust, Python and Java: bump, changelog, git tag, push and publish in one command.',
       logo: {
         light: './src/assets/logo.svg',
         dark: './src/assets/logo-reversed.svg',
@@ -48,7 +48,7 @@ export default defineConfig({
         },
         {
           ...group('Guides', 'Rehberler', 'Руководства', 'Guías', 'Anleitungen'),
-          items: ['changelog', 'github-releases', 'monorepos', 'mobile', 'go', 'recovery', 'package-managers', 'hooks'],
+          items: ['changelog', 'github-releases', 'monorepos', 'mobile', 'go', 'languages', 'recovery', 'package-managers', 'hooks'],
         },
         {
           ...group('Reference', 'Referans', 'Справочник', 'Referencia', 'Referenz'),
@@ -78,7 +78,7 @@ export default defineConfig({
             applicationCategory: 'DeveloperApplication',
             operatingSystem: 'Windows, macOS, Linux',
             description:
-              'Zero-dependency, type-safe release automation for npm, pnpm and Go: bump, changelog, git tag, push and publish in one command.',
+              'Zero-dependency, type-safe release automation for npm, Go, Rust, Python and Java: bump, changelog, git tag, push and publish in one command.',
             codeRepository: repo,
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           }),

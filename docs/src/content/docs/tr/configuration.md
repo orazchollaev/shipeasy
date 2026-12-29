@@ -8,7 +8,7 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | Seçenek | Varsayılan | Açıklama |
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease tanımlayıcısı |
-| `ecosystem` | `"auto"` | `auto`, `npm` veya `go` (`auto`: sürümlü `package.json` → npm, yoksa `go.mod` → Go) |
+| `ecosystem` | `"auto"` | `auto`, `npm`, `go`, `rust`, `python` veya `java`; bkz. [tespit](/tr/languages/) |
 | `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) veya `bun` |
 | `git.commit` | `true` | Sürümü commit'le |
 | `git.tag` | `true` | Açıklamalı bir tag oluştur |
@@ -32,6 +32,9 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | `mobile.android` | `"android/app/build.gradle"` | `versionCode` / `versionName` güncellenen Android `build.gradle`; `false` atlar |
 | `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Sürümü ve build numarası güncellenen Xcode projesi; `false` atlar |
 | `mobile.versionCode` | `"increment"` | `increment` (+1) veya `semver` (`major*1.000.000 + minor*1.000 + patch`) |
+| `rust.publish` | `true` | `cargo publish` çalıştır |
+| `python.publish` | `true` | Derle ve PyPI'ye yükle |
+| `java.publish` | `false` | `mvn deploy` veya `gradle publish` çalıştır |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell komutları |
 
 Şablonlar (`commitMessage`, `tagName`, `tagAnnotation`, hook'lar) `${version}`, `${latestVersion}`, `${name}` değişkenlerini kullanabilir; bilinmeyen yer tutucular yazıldığı gibi bırakılır.

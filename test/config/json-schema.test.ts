@@ -33,7 +33,7 @@ describe('config JSON Schema', () => {
     assert.equal(schema.additionalProperties, false);
     assert.equal(at('git.commitMessage')?.default, DEFAULT_CONFIG.git.commitMessage);
     assert.equal(at('npm.access')?.default, false);
-    assert.deepEqual(at('ecosystem')?.enum, ['auto', 'npm', 'go']);
+    assert.deepEqual(at('ecosystem')?.enum, ['auto', 'npm', 'go', 'rust', 'python', 'java']);
     assert.equal(at('git')?.additionalProperties, false);
     for (const path of optionPaths()) assert.ok(at(path), path);
   });

@@ -9,7 +9,7 @@ import { release } from '../commands/release.ts';
 import { undo } from '../commands/undo.ts';
 import { releaseWorkspaces } from '../commands/release-workspaces.ts';
 
-const HELP = `shipeasy - release automation for npm packages
+const HELP = `shipeasy - release automation for npm, Go, Rust, Python and Java
 
 Usage
   shipeasy [increment] [options]
@@ -32,6 +32,7 @@ Options
       --deprecate      (undo) also npm deprecate a version that is already published
       --no-git         Skip git commit, tag and push
       --no-push        Skip git push
+      --no-publish     Do not publish to a registry (npm, crates.io, PyPI, Maven)
       --no-npm         Skip npm publish
       --no-changelog   Do not update the changelog
       --github-release Create a GitHub release (--no-github-release to skip)
@@ -84,6 +85,7 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         git: { type: 'boolean' },
         push: { type: 'boolean' },
         npm: { type: 'boolean' },
+        publish: { type: 'boolean' },
         changelog: { type: 'boolean' },
         'github-release': { type: 'boolean' },
         workspaces: { type: 'boolean', short: 'w' },
@@ -139,9 +141,14 @@ export async function run(argv: readonly string[], io: CliIo = {}): Promise<numb
         ...(values.push === false && { push: false }),
       },
       npm: {
-        ...(values.npm === false && { publish: false }),
+        ...((values.npm === false || values.publish === false) && { publish: false }),
         ...(values.tag !== undefined && { tag: values.tag }),
       },
+      ...(values.publish === false && {
+        rust: { publish: false },
+        python: { publish: false },
+        java: { publish: false },
+      }),
       ...(values.changelog === false && { changelog: { enabled: false } }),
       ...(values['github-release'] !== undefined && { github: { release: values['github-release'] } }),
     };

@@ -1,11 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ShipeasyError } from '../core/errors.ts';
 import { parse } from '../core/semver.ts';
-import { parsePackage } from './pkg.ts';
-
-export type Ecosystem = 'npm' | 'go';
 
 /** The module path declared by a go.mod, e.g. `github.com/me/app/v2`. */
 export function parseModulePath(goMod: string): string | undefined {
@@ -18,21 +15,6 @@ export async function readModulePath(cwd: string): Promise<string> {
   const module = parseModulePath(await readFile(path, 'utf8'));
   if (!module) throw new ShipeasyError('go.mod has no "module" line.');
   return module;
-}
-
-/** `auto` picks npm when there is a versioned package.json, else Go when there is a go.mod. */
-export function detectEcosystem(cwd: string, configured: Ecosystem | 'auto'): Ecosystem {
-  if (configured !== 'auto') return configured;
-  const pkgPath = join(cwd, 'package.json');
-  if (existsSync(pkgPath)) {
-    try {
-      parsePackage(readFileSync(pkgPath, 'utf8'));
-      return 'npm';
-    } catch {
-      // a tooling-only package.json (no name/version) does not make this an npm package
-    }
-  }
-  return existsSync(join(cwd, 'go.mod')) ? 'go' : 'npm';
 }
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

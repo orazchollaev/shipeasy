@@ -9,6 +9,8 @@ import { parseGithubRepo } from '../vcs/github.ts';
 import { createLogger, type Logger } from '../system/logger.ts';
 import { detectPackageManager, type PackageManager } from '../package/pm.ts';
 import { readPackage } from '../package/pkg.ts';
+import { readModulePath } from '../package/go.ts';
+import { detectEcosystem, readProject, type Ecosystem } from '../package/project.ts';
 
 export const CONFIG_FILE = '.shipeasy.json';
 
@@ -16,6 +18,8 @@ export interface InitFacts {
   name: string;
   scripts: Readonly<Record<string, string>>;
   packageManager: PackageManager;
+  /** Default: npm. */
+  ecosystem?: Ecosystem;
   /** Remote URL of origin, if any. */
   remote: string | undefined;
   branch: string | undefined;
@@ -33,6 +37,7 @@ export function buildInitConfig(facts: InitFacts): ConfigInput {
   const before: string[] = [];
   if (scripts['typecheck']) before.push(`${pm} run typecheck`);
   if (scripts['test'] && !/no test specified/.test(scripts['test'])) before.push(`${pm} test`);
+  if (facts.ecosystem === 'rust') before.push('cargo test');
   const after = scripts['build'] ? [`${pm} run build`] : [];
   if (before.length > 0 || after.length > 0) {
     config.hooks = {
@@ -60,7 +65,14 @@ export async function init(options: InitOptions): Promise<ConfigInput> {
     throw new ShipeasyError(`${CONFIG_FILE} already exists. Use --force to overwrite it.`);
   }
 
-  const pkg = await readPackage(cwd);
+  const ecosystem = detectEcosystem(cwd, 'auto');
+  const pkg =
+    ecosystem === 'npm'
+      ? await readPackage(cwd)
+      : {
+          name: ecosystem === 'go' ? await readModulePath(cwd) : (await readProject(cwd, ecosystem)).name,
+          raw: '{}',
+        };
   const scripts = (JSON.parse(pkg.raw) as { scripts?: Record<string, string> }).scripts ?? {};
   const exec = options.executor ?? createExecutor({ cwd, dryRun: false, logger });
   let remote: string | undefined;
@@ -73,6 +85,7 @@ export async function init(options: InitOptions): Promise<ConfigInput> {
   const config = buildInitConfig({
     name: pkg.name,
     scripts,
+    ecosystem,
     packageManager: detectPackageManager(cwd, 'auto', pkg.raw),
     remote,
     branch,

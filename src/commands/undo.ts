@@ -29,6 +29,18 @@ export interface UndoResult {
   notes: string[];
 }
 
+/** Registries where a published version cannot be taken back by shipeasy. */
+const PUBLISHED_NOTES: Readonly<
+  Record<'rust' | 'python' | 'java', (name: string, version: string) => string>
+> = {
+  rust: (name, version) =>
+    `crates.io keeps published versions. To stop new projects from using it: cargo yank ${name}@${version}`,
+  python: (name, version) =>
+    `PyPI does not accept ${version} again. Yank it on https://pypi.org/manage/project/${name}/releases/`,
+  java: (name, version) =>
+    `${name} ${version} stays in the repository it was published to; remove it there if that is allowed.`,
+};
+
 interface Action {
   readonly text: string;
   readonly run: () => Promise<void>;
@@ -68,6 +80,8 @@ export async function undo(options: UndoOptions = {}): Promise<UndoResult> {
       notes.push(
         'The Go module proxy keeps versions it has served. To warn users, release a newer version with a `retract` directive in go.mod.',
       );
+    } else if (journal.ecosystem !== 'npm') {
+      notes.push(PUBLISHED_NOTES[journal.ecosystem](name, version));
     } else if (options.deprecate) {
       const message =
         typeof options.deprecate === 'string'

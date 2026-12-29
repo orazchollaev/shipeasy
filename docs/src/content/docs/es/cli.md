@@ -19,7 +19,8 @@ shipeasy [increment] [options]
 | `--resume` | Continúa el release interrumpido desde el paso en el que se detuvo |
 | `--no-git` | Omite commit, tag y push |
 | `--no-push` | Omite solo el push |
-| `--no-npm` | Omite la publicación |
+| `--no-publish` | No publica en ningún registro |
+| `--no-npm` | Omite la publicación en npm |
 | `--no-changelog` | No actualiza el changelog esta vez |
 | `--github-release` / `--no-github-release` | Crea (u omite) el release de GitHub en esta ejecución |
 | `--verbose` | Imprime cada comando que se ejecuta |

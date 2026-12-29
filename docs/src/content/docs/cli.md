@@ -19,7 +19,8 @@ shipeasy [increment] [options]
 | `--resume` | Continue the release that was interrupted, from the step it stopped at |
 | `--no-git` | Skip commit, tag and push |
 | `--no-push` | Skip push only |
-| `--no-npm` | Skip publishing |
+| `--no-publish` | Do not publish to any registry |
+| `--no-npm` | Skip npm publishing |
 | `--no-changelog` | Don't update the changelog this time |
 | `--github-release` / `--no-github-release` | Create (or skip) the GitHub release for this run |
 | `--verbose` | Print every command that is run |

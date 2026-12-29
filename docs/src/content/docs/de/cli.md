@@ -19,7 +19,8 @@ shipeasy [increment] [options]
 | `--resume` | Ein unterbrochenes Release ab dem Schritt fortsetzen, an dem es stehen blieb |
 | `--no-git` | Commit, Tag und Push überspringen |
 | `--no-push` | Nur den Push überspringen |
-| `--no-npm` | Veröffentlichen überspringen |
+| `--no-publish` | In keiner Registry veröffentlichen |
+| `--no-npm` | Veröffentlichen auf npm überspringen |
 | `--no-changelog` | Changelog diesmal nicht aktualisieren |
 | `--github-release` / `--no-github-release` | GitHub-Release für diesen Lauf erstellen (oder überspringen) |
 | `--verbose` | Jeden ausgeführten Befehl ausgeben |

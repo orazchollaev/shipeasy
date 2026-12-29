@@ -8,7 +8,7 @@ description: "Размещайте опции в .shipeasy.json или под к
 | Опция | По умолчанию | Описание |
 | --- | --- | --- |
 | `preid` | `"beta"` | Идентификатор пререлиза |
-| `ecosystem` | `"auto"` | `auto`, `npm` или `go` (`auto`: `package.json` с версией → npm, иначе `go.mod` → Go) |
+| `ecosystem` | `"auto"` | `auto`, `npm`, `go`, `rust`, `python` или `java`; см. [определение](/ru/languages/) |
 | `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) или `bun` |
 | `git.commit` | `true` | Коммитить релиз |
 | `git.tag` | `true` | Создавать аннотированный тег |
@@ -32,6 +32,9 @@ description: "Размещайте опции в .shipeasy.json или под к
 | `mobile.android` | `"android/app/build.gradle"` | Android `build.gradle`, где обновляются `versionCode` / `versionName`; `false` пропускает |
 | `mobile.ios` | `"ios/App/App.xcodeproj/project.pbxproj"` | Проект Xcode, где обновляются версия и номер сборки; `false` пропускает |
 | `mobile.versionCode` | `"increment"` | `increment` (+1) или `semver` (`major*1 000 000 + minor*1 000 + patch`) |
+| `rust.publish` | `true` | Запустить `cargo publish` |
+| `python.publish` | `true` | Собрать и загрузить в PyPI |
+| `java.publish` | `false` | Запустить `mvn deploy` или `gradle publish` |
 | `hooks.beforeBump` / `afterBump` / `afterRelease` | `[]` | Shell-команды |
 
 В шаблонах (`commitMessage`, `tagName`, `tagAnnotation`, хуки) можно использовать `${version}`, `${latestVersion}`, `${name}`; неизвестные плейсхолдеры остаются как написаны.

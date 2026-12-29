@@ -12,7 +12,8 @@ import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } 
 import { createLogger, type Logger } from '../system/logger.ts';
 import { detectPackageManager, publishCommand } from '../package/pm.ts';
 import { parse } from '../core/semver.ts';
-import { detectEcosystem, readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
+import { readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
+import { detectEcosystem, readProject, type Command, type Project } from '../package/project.ts';
 import {
   readPackage,
   type PackageInfo,
@@ -98,20 +99,27 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   );
 
   // Go modules have no version file: the version is the latest git tag, and publishing is pushing the tag.
-  const isGo = detectEcosystem(cwd, config.ecosystem) === 'go';
-  let pkg: PackageInfo = isGo
-    ? { name: await readModulePath(cwd), version: '0.0.0', private: false, raw: '' }
-    : await readPackage(cwd);
+  const ecosystem = detectEcosystem(cwd, config.ecosystem);
+  const isGo = ecosystem === 'go';
+  const isNpm = ecosystem === 'npm';
+  // Rust, Python and Java: the version lives in their own project file.
+  const project: Project | undefined =
+    ecosystem === 'npm' || ecosystem === 'go' ? undefined : await readProject(cwd, ecosystem);
+  let pkg: PackageInfo = project
+    ? { name: project.name, version: project.version, private: project.private, raw: '' }
+    : isGo
+      ? { name: await readModulePath(cwd), version: '0.0.0', private: false, raw: '' }
+      : await readPackage(cwd);
   if (isGo && !config.git.tag) throw new ShipeasyError('Go releases are made by git tag; enable git.tag.');
 
-  const pm = isGo ? 'npm' : detectPackageManager(cwd, config.packageManager, pkg.raw);
-  if (!isGo && pkg.private && config.npm.publish) {
+  const pm = isNpm ? detectPackageManager(cwd, config.packageManager, pkg.raw) : 'npm';
+  let doPublish = !isGo && config[ecosystem].publish;
+  if (pkg.private && doPublish) {
     logger.warn(`"${pkg.name}" is private; skipping publish.`);
-    config.npm.publish = false;
+    doPublish = false;
   }
 
   // --- preflight ----------------------------------------------------------
-  if (isGo) config.npm.publish = false;
   const gitWrites = config.git.commit || config.git.tag || config.git.push;
   const inRepo = await git.isGitRepo(exec);
   if (gitWrites && !inRepo) {
@@ -123,6 +131,16 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     if (!dryRun) throw new ShipeasyError(message);
     logger.warn(`${message} (ignored in dry-run)`);
   };
+
+  // Publishing comes after the push, so find out now when its tool is missing.
+  if (project && doPublish) {
+    const { file, args } = project.check;
+    await exec
+      .read(file, args)
+      .catch((error: unknown) =>
+        problem(`Cannot publish: ${(error as Error).message}\nInstall the tool or pass --no-publish.`),
+      );
+  }
 
   // A release that did not finish must be resumed or undone first (state lives in .git/shipeasy).
   const jPath = inRepo && gitWrites ? await journalPath(exec) : undefined;
@@ -225,21 +243,26 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     (typeof prereleaseId === 'string' ? prereleaseId : prereleaseId === undefined ? undefined : 'next');
 
   // Files this release changes (recorded in the journal, so `undo` can restore them).
-  const lockText = isGo ? undefined : await readIfExists(join(cwd, 'package-lock.json'));
+  const lockText = isNpm ? await readIfExists(join(cwd, 'package-lock.json')) : undefined;
+  // Rust, Python, Java: the project files.
   // Capacitor / React Native: the app's version name and build number follow the package version.
   // On a resume the planned contents come from the journal: the files may be half written already.
   const native: readonly NativeChange[] = resumeState
     ? (resumeState.native ?? [])
-    : isGo
-      ? []
-      : await planNativeVersions(cwd, config.mobile, version);
+    : project
+      ? await withoutIgnored(await project.plan(version), inRepo ? exec : undefined)
+      : isNpm
+        ? await planNativeVersions(cwd, config.mobile, version)
+        : [];
+  const publishCommands: readonly Command[] = !doPublish
+    ? []
+    : project
+      ? project.publish(version, !config.git.commit)
+      : [publishCommand(pm, { tag: distTag || undefined, access: config.npm.access })];
   const bumpDone = resumeState?.done.includes('bump') ?? false;
   const plannedFiles = [
-    ...(isGo
-      ? moduleChange
-        ? ['go.mod']
-        : []
-      : ['package.json', ...(lockText === undefined ? [] : ['package-lock.json'])]),
+    ...(moduleChange ? ['go.mod'] : []),
+    ...(isNpm ? ['package.json', ...(lockText === undefined ? [] : ['package-lock.json'])] : []),
     ...native.map((n) => n.file),
     ...(config.changelog.enabled ? [config.changelog.file] : []),
   ];
@@ -256,7 +279,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     doPush && 'git push --follow-tags',
     config.github.release &&
       `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
-    config.npm.publish && `${pm === 'yarn' ? 'yarn npm' : pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
+    isNpm && doPublish && `${pm === 'yarn' ? 'yarn npm' : pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
+    ...(project ? publishCommands.map(({ file, args }) => [file, ...args].join(' ')) : []),
     isGo && `Go modules are published by their tag: ${tagName}${doPush ? '' : ' (push it yourself)'}`,
     isGo &&
       doPush &&
@@ -304,7 +328,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   const state: Journal = resumeState ?? {
     v: 1,
     name: pkg.name,
-    ecosystem: isGo ? 'go' : 'npm',
+    ecosystem,
     previousVersion: pkg.version,
     version,
     tagName,
@@ -350,7 +374,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
             `The module path changed to ${moduleChange.to}: update the import paths in your code (and in modules that import this one).`,
           );
         }
-      } else {
+      } else if (isNpm) {
         await write(
           'package.json',
           setDependencyVersions(setVersion(pkg.raw, version), options.dependencyUpdates ?? {}),
@@ -392,11 +416,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     });
 
     await step('publish', async () => {
-      if (config.npm.publish) {
-        const { file, args } = publishCommand(pm, { tag: distTag || undefined, access: config.npm.access });
-        await exec.write(file, args);
-        state.published = true;
-      }
+      for (const { file, args } of publishCommands) await exec.write(file, args);
+      if (doPublish) state.published = true;
       if (isGo && doPush && config.go.warmProxy) {
         // Best effort: the tag is already public, the proxy would fetch it on the first request anyway.
         try {
@@ -476,11 +497,26 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     committed,
     tagged: config.git.tag,
     pushed: doPush,
-    published: config.npm.publish || (isGo && doPush),
+    published: doPublish || (isGo && doPush),
     changelog,
     githubRelease,
     githubReleaseVia,
   };
+}
+
+/** Lockfiles of libraries are often git-ignored; `git add` would refuse them. */
+async function withoutIgnored(
+  changes: readonly NativeChange[],
+  exec: Executor | undefined,
+): Promise<readonly NativeChange[]> {
+  if (!exec) return changes;
+  const files = new Set(
+    await git.listFiles(
+      exec,
+      changes.map((c) => c.file),
+    ),
+  );
+  return changes.filter((c) => files.has(c.file));
 }
 
 /** Token from the environment; only when no explicit env is given, fall back to the `gh` CLI. */

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { NativeChange } from '../package/native.ts';
+import type { Ecosystem } from '../package/project.ts';
 import type { Executor } from '../system/exec.ts';
 import * as git from './git.ts';
 
@@ -25,7 +26,7 @@ export type Step = (typeof STEPS)[number];
 export interface Journal {
   readonly v: 1;
   readonly name: string;
-  readonly ecosystem: 'npm' | 'go';
+  readonly ecosystem: Ecosystem;
   readonly previousVersion: string;
   readonly version: string;
   readonly tagName: string;
@@ -41,12 +42,12 @@ export interface Journal {
   done: Step[];
   /** The changelog section, rendered before any file is written so a resume writes the same text. */
   changelog: string | undefined;
-  /** New content of the native app files (build.gradle, ...), for the same reason. */
+  /** New content of the version files (Cargo.toml, build.gradle, ...), for the same reason. */
   readonly native?: readonly NativeChange[];
   commitSha: string | undefined;
   /** The branch and tag were really pushed (a finished `push` step may also mean "nothing to push"). */
   pushed: boolean;
-  /** The package was really published to a registry (npm). */
+  /** The package was really published to a registry (npm, crates.io, ...). */
   published: boolean;
   githubRelease: string | undefined;
   /** True once every step finished. */

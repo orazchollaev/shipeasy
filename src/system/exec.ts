@@ -21,7 +21,7 @@ export interface ExecutorOptions {
 
 // These are .cmd or .bat scripts on Windows and cannot be spawned without a shell.
 const needsShell = (file: string): boolean =>
-  process.platform === 'win32' && /^(?:npm|npx|pnpm|yarn|bun)$/.test(file);
+  process.platform === 'win32' && /^(?:npm|npx|pnpm|yarn|bun|mvn|gradle|.*\.(?:cmd|bat))$/.test(file);
 
 const quote = (arg: string): string => (/^[\w./:@=-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '\\"')}"`);
 

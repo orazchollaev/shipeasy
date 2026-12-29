@@ -3,7 +3,7 @@ import { loadConfig, resolveConfig, type ConfigInput } from '../config/config.ts
 import { ShipeasyError } from '../core/errors.ts';
 import { parseCommits } from '../core/conventional.ts';
 import { render } from '../core/template.ts';
-import { detectEcosystem } from '../package/go.ts';
+import { detectEcosystem } from '../package/project.ts';
 import {
   discoverGoModules,
   discoverWorkspaces,
@@ -60,7 +60,13 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     options.config ?? {},
   );
 
-  const isGo = detectEcosystem(root, config.ecosystem) === 'go';
+  const ecosystem = detectEcosystem(root, config.ecosystem);
+  if (ecosystem !== 'npm' && ecosystem !== 'go') {
+    throw new ShipeasyError(
+      `--workspaces works with npm packages and Go modules, not with ${ecosystem} projects.`,
+    );
+  }
+  const isGo = ecosystem === 'go';
   // Go tags a module in a sub-directory as "<dir>/vX.Y.Z"; the root module is plain "vX.Y.Z".
   const tagNameFor = (pkg: WorkspacePackage): string => {
     if (!isGo) return config.git.tagName;

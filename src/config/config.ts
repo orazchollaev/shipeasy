@@ -69,6 +69,11 @@ export interface GoConfig {
   warmProxy: boolean;
 }
 
+export interface PublishConfig {
+  /** Publish to the registry after pushing. */
+  publish: boolean;
+}
+
 export interface MobileSettings {
   /** build.gradle of the Android app; false skips Android. Only used when the file exists. */
   android: string | false;
@@ -88,8 +93,8 @@ export interface HooksConfig {
 
 export interface ShipeasyConfig {
   preid: string;
-  /** What is being released. `auto`: npm when there is a versioned package.json, else Go (go.mod). */
-  ecosystem: 'auto' | 'npm' | 'go';
+  /** What is being released. `auto` looks for package.json, go.mod, Cargo.toml, pyproject.toml, pom.xml, build.gradle. */
+  ecosystem: 'auto' | 'npm' | 'go' | 'rust' | 'python' | 'java';
   /** Which tool publishes the npm package. `auto` detects it. */
   packageManager: 'auto' | 'npm' | 'pnpm' | 'yarn' | 'bun';
   git: GitConfig;
@@ -97,6 +102,9 @@ export interface ShipeasyConfig {
   changelog: ChangelogConfig;
   github: GithubConfig;
   go: GoConfig;
+  rust: PublishConfig;
+  python: PublishConfig;
+  java: PublishConfig;
   mobile: MobileSettings;
   hooks: HooksConfig;
 }
@@ -154,6 +162,10 @@ export const DEFAULT_CONFIG: Readonly<ShipeasyConfig> = {
     repo: false,
   },
   go: { warmProxy: true },
+  rust: { publish: true },
+  python: { publish: true },
+  // Needs a repository and credentials set up in the build file, which most Java apps do not have.
+  java: { publish: false },
   mobile: {
     android: 'android/app/build.gradle',
     ios: 'ios/App/App.xcodeproj/project.pbxproj',
@@ -185,7 +197,7 @@ export const CONFIG_SCHEMA: Schema = {
   fields: {
     $schema: str,
     preid: str,
-    ecosystem: { type: 'oneOf', values: ['auto', 'npm', 'go'] },
+    ecosystem: { type: 'oneOf', values: ['auto', 'npm', 'go', 'rust', 'python', 'java'] },
     packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm', 'yarn', 'bun'] },
     git: {
       type: 'object',
@@ -235,6 +247,9 @@ export const CONFIG_SCHEMA: Schema = {
       },
     },
     go: { type: 'object', fields: { warmProxy: bool } },
+    rust: { type: 'object', fields: { publish: bool } },
+    python: { type: 'object', fields: { publish: bool } },
+    java: { type: 'object', fields: { publish: bool } },
     mobile: {
       type: 'object',
       fields: {

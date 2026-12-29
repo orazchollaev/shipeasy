@@ -20,9 +20,12 @@
       "enum": [
         "auto",
         "npm",
-        "go"
+        "go",
+        "rust",
+        "python",
+        "java"
       ],
-      "description": "What is released. \"auto\": npm when there is a versioned package.json, otherwise Go when there is a go.mod.",
+      "description": "What is released. \"auto\" uses the first it finds: a versioned package.json, go.mod, Cargo.toml, pyproject.toml, then pom.xml or build.gradle.",
       "default": "auto"
     },
     "packageManager": {
@@ -373,6 +376,51 @@
       "description": "Go modules.",
       "default": {
         "warmProxy": true
+      }
+    },
+    "rust": {
+      "type": "object",
+      "properties": {
+        "publish": {
+          "type": "boolean",
+          "description": "Run cargo publish after pushing.",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "description": "Rust crates.",
+      "default": {
+        "publish": true
+      }
+    },
+    "python": {
+      "type": "object",
+      "properties": {
+        "publish": {
+          "type": "boolean",
+          "description": "Build and upload to PyPI after pushing (Poetry, uv, or build and twine).",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "description": "Python packages.",
+      "default": {
+        "publish": true
+      }
+    },
+    "java": {
+      "type": "object",
+      "properties": {
+        "publish": {
+          "type": "boolean",
+          "description": "Run \"mvn deploy\" or \"gradle publish\" after pushing. The build file must define where to publish.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Maven and Gradle projects.",
+      "default": {
+        "publish": false
       }
     },
     "mobile": {

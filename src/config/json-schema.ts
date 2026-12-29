@@ -5,7 +5,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   $schema: 'URL of this JSON Schema, so editors can validate and complete the file.',
   preid: 'Prerelease identifier used by prerelease bumps (1.0.0 → 1.0.1-beta.0).',
   ecosystem:
-    'What is released. "auto": npm when there is a versioned package.json, otherwise Go when there is a go.mod.',
+    'What is released. "auto" uses the first it finds: a versioned package.json, go.mod, Cargo.toml, pyproject.toml, then pom.xml or build.gradle.',
   packageManager:
     'Which tool publishes the npm package ("yarn" is Yarn 2 or newer). "auto" detects it from the packageManager field or the lockfile.',
   git: 'Git steps of a release.',
@@ -45,6 +45,13 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'github.repo': '"owner/name"; false takes it from the git remote.',
   go: 'Go modules.',
   'go.warmProxy': 'After pushing the tag, ask the Go module proxy for the new version.',
+  rust: 'Rust crates.',
+  'rust.publish': 'Run cargo publish after pushing.',
+  python: 'Python packages.',
+  'python.publish': 'Build and upload to PyPI after pushing (Poetry, uv, or build and twine).',
+  java: 'Maven and Gradle projects.',
+  'java.publish':
+    'Run "mvn deploy" or "gradle publish" after pushing. The build file must define where to publish.',
   mobile:
     'Native app versions (Capacitor, React Native, ...): the version name and build number are updated with every release.',
   'mobile.android':

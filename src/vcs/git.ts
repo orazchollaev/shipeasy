@@ -81,6 +81,20 @@ export async function commitsSince(
 export const add = (exec: Executor, files: readonly string[]): Promise<string> =>
   exec.write('git', ['add', '--', ...files]);
 
+/** Tracked and new files matching the pathspecs, relative to the working directory; ignored ones are left out. */
+export async function listFiles(exec: Executor, patterns: readonly string[]): Promise<string[]> {
+  const out = await exec.read('git', [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    ...patterns,
+  ]);
+  return out.split('\0').filter(Boolean);
+}
+
 export const commit = (exec: Executor, message: string): Promise<string> =>
   exec.write('git', ['commit', '-m', message]);
 

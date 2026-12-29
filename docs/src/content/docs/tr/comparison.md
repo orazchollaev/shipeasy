@@ -22,7 +22,7 @@ Bu araçlar aynı sorunu farklı yollarla çözer. En büyük fark, sürüm numa
 | Changelog dosyası yazar | Var | Eklentiyle | Eklentiyle | Var | Yok | Var |
 | npm'e yayınlar | Var | Var | Var | Var | Var | Yok |
 | Monorepo | Var | Eklentiyle | Topluluk paketi | Var | Yok | Var |
-| npm dışı | Go, uygulama sürümleri | Eklentiyle | Eklentiyle | Yalnızca sürüm | Yok | Birçok dil |
+| npm dışı | Go, Rust, Python, Java, uygulama sürümleri | Eklentiyle | Eklentiyle | Yalnızca sürüm | Yok | Birçok dil |
 | GitLab release'leri | Yok | Var | Eklentiyle | Yok | Yok | Yok |
 | Eklenti sistemi | Yok | Var | Var | Yok | Yok | Yalnızca yerleşik |
 | Bitmiş release'i geri alma | Var | Yok | Yok | Yok | Yok | Yok |
@@ -56,12 +56,12 @@ Aralık 2026'da 7 çalıştırmanın medyanı; shipeasy 0.5.1 ve changelog eklen
 
 ## Hangisini seçmeli
 
-- **shipeasy**: tüm release'i yapan tek komut, önce önizleme ve sıfır ek bağımlılık istiyorsun. npm paketleri, Go modülleri ve küçük monorepolar için uygun.
+- **shipeasy**: tüm release'i yapan tek komut, önce önizleme ve sıfır ek bağımlılık istiyorsun. npm, Go, Rust, Python ve Java paketleri ile küçük monorepolar için uygun.
 - **release-it**: GitLab'a ya da alışılmadık bir iş için eklentiye ihtiyacın var.
 - **semantic-release**: her merge, kimse karar vermeden yayınlansın istiyorsun.
 - **Changesets**: çok katkıcılı büyük bir monorepon var ve release notları her pull request ile elle yazılıyor.
 - **np**: tek bir npm paketini kendi bilgisayarından yayınlıyorsun; yönlendiren sorular ve bol güvenlik kontrolü istiyorsun.
-- **release-please**: ekibin her release'i GitHub'da pull request olarak incelemek istiyor ya da JavaScript ve Go dışında bir dil kullanıyorsun.
+- **release-please**: ekibin her release'i GitHub'da pull request olarak incelemek istiyor ya da shipeasy'nin desteklemediği bir dil kullanıyorsun.
 
 shipeasy bunların en yenisidir. İlk sürümü Aralık 2026'da çıktı; diğerleri yıllardır kullanılıyor. Senin için en önemlisi uzun bir geçmişse onlardan birini seç.
 

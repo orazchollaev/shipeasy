@@ -19,7 +19,8 @@ shipeasy [increment] [options]
 | `--resume` | Yarıda kalan release'i durduğu adımdan devam ettir |
 | `--no-git` | Commit, tag ve push'u atla |
 | `--no-push` | Yalnızca push'u atla |
-| `--no-npm` | Yayınlamayı atla |
+| `--no-publish` | Hiçbir registry'ye yayınlama |
+| `--no-npm` | npm'e yayınlamayı atla |
 | `--no-changelog` | Bu sefer changelog'u güncelleme |
 | `--github-release` / `--no-github-release` | Bu çalıştırma için GitHub release oluştur (veya atla) |
 | `--verbose` | Çalıştırılan her komutu yazdır |
