@@ -1,0 +1,142 @@
+---
+/** Install size next to other release tools: everything in node_modules after `npm install <package>`. */
+interface Props {
+  locale: string;
+  /** Column headings. */
+  tool: string;
+  size: string;
+  packages: string;
+}
+const { locale, tool, size, packages } = Astro.props;
+
+/** [tool, MB, packages]; the comparison page has the versions and the method. */
+const tools: [string, number, number][] = [
+  ['shipeasy', 0.2, 1],
+  ['Changesets', 2.2, 40],
+  ['release-it', 30, 151],
+  ['np', 38, 356],
+  ['semantic-release', 52, 427],
+  ['release-please', 91, 163],
+];
+const max = Math.max(...tools.map(([, mb]) => mb));
+const megabytes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'megabyte' });
+---
+
+<table class="size not-content">
+  <thead>
+    <tr>
+      <th scope="col">{tool}</th>
+      <th scope="col">{size}</th>
+      <th scope="col">{packages}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      tools.map(([name, mb, count]) => (
+        <tr class:list={{ ours: name === 'shipeasy' }}>
+          <th scope="row">{name}</th>
+          <td class="amount">
+            <span class="bar" style={`--share: ${mb / max}`} />
+            <span class="value">{megabytes.format(mb)}</span>
+          </td>
+          <td>{count}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .size {
+    width: 100%;
+    margin-block: 2.5rem;
+  }
+  .size,
+  thead,
+  tbody {
+    display: block;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: 9rem 1fr 5rem;
+    align-items: center;
+    padding-block: 0.1875rem;
+  }
+  th,
+  td {
+    padding: 0;
+    text-align: start;
+  }
+  thead th {
+    font-size: var(--sl-text-sm);
+    font-weight: 400;
+    color: var(--sl-color-gray-3);
+  }
+  tr > :last-child {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody th {
+    font-weight: 400;
+    color: var(--sl-color-gray-2);
+  }
+  tr.ours > * {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .amount {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .bar {
+    /* The longest bar leaves room for its value. */
+    width: calc((100% - 6rem) * var(--share));
+    min-width: 3px;
+    height: 1.125rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--sl-color-gray-3);
+  }
+  :global([data-theme='light']) .bar {
+    background: var(--sl-color-gray-4);
+  }
+  .ours .bar,
+  :global([data-theme='light']) .ours .bar {
+    background: var(--sl-color-text-accent);
+  }
+  .value {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-white);
+  }
+  @media (max-width: 30rem) {
+    tr {
+      grid-template-columns: 7.75rem 1fr 3.75rem;
+    }
+    .bar {
+      width: calc((100% - 4.5rem) * var(--share));
+    }
+  }
+  /* The bars fill as they scroll into view. Without support they are simply there. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bar {
+        transform-origin: left;
+        animation: fill linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (forced-colors: active) {
+    .bar {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+</style>

@@ -3,7 +3,7 @@ title: "Migrate from release-it"
 description: "Move a project from release-it to shipeasy: matching options, hooks and commands, how to keep your tag names, and what works differently."
 ---
 
-For most npm packages the move takes one config file. Your existing tags and `CHANGELOG.md` stay as they are; shipeasy adds new sections on top. A release also gets [more than twice as fast](/comparison/#speed).
+For most npm packages the move takes one config file. Your existing tags and `CHANGELOG.md` stay as they are; shipeasy adds new sections on top. It also [installs 1 package instead of 151](/comparison/#install-size).
 
 ## Check first
 

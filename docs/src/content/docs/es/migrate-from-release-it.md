@@ -3,7 +3,7 @@ title: "Migrar desde release-it"
 description: "Pasa un proyecto de release-it a shipeasy: opciones, hooks y comandos equivalentes, cómo conservar los nombres de tus tags y qué funciona distinto."
 ---
 
-En la mayoría de los paquetes npm, el cambio se reduce a un archivo de configuración. Tus tags y tu `CHANGELOG.md` se quedan como están; shipeasy añade las secciones nuevas arriba. Además, cada release será [más del doble de rápido](/es/comparison/#velocidad).
+En la mayoría de los paquetes npm, el cambio se reduce a un archivo de configuración. Tus tags y tu `CHANGELOG.md` se quedan como están; shipeasy añade las secciones nuevas arriba. Además, [instala 1 paquete en lugar de 151](/es/comparison/#tamaño-de-instalación).
 
 ## Comprueba esto antes
 

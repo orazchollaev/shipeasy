@@ -31,9 +31,11 @@ Estas herramientas resuelven el mismo problema de formas distintas. La mayor dif
 
 ## Tamaño de instalación
 
+shipeasy instala un solo paquete y nada más. La siguiente herramienta más pequeña es unas 10 veces mayor, y release-it unas 150 veces.
+
 | | Versión | Paquetes instalados | Tamaño | Node.js |
 | --- | --- | --- | --- | --- |
-| **shipeasy** | 0.5.1 | 1 | 0,2 MB | 20 o posterior |
+| **shipeasy** | 0.7.0 | 1 | 0,2 MB | 20 o posterior |
 | Changesets | 3.2.0 | 40 | 2,2 MB | 22.11 o posterior |
 | release-it | 21.3.0 | 151 | 30 MB | 22.22 o posterior |
 | release-please | 17.13.1 | 163 | 91 MB | 22 o posterior |
@@ -41,18 +43,6 @@ Estas herramientas resuelven el mismo problema de formas distintas. La mayor dif
 | semantic-release | 26.0.3 | 427 | 52 MB | 26.13 o posterior |
 
 Medido en diciembre de 2026 en Windows, ejecutando `npm install <paquete>` en un proyecto vacío y contando todo lo que hay en `node_modules`. release-please suele usarse como GitHub Action y np a menudo se instala de forma global, así que puede que no añadan esto a tu proyecto.
-
-## Velocidad
-
-shipeasy hace el mismo release más del doble de rápido que release-it:
-
-| | shipeasy | release-it | Más rápido |
-| --- | --- | --- | --- |
-| Release completo | 0,67 s | 1,52 s | 2,3× |
-| Dry run | 0,39 s | 0,85 s | 2,2× |
-| Arranque (`--version`) | 0,06 s | 0,30 s | 5,2× |
-
-Medianas de 7 ejecuciones en diciembre de 2026 con shipeasy 0.5.1 y release-it 21.3.0 con su plugin de changelog, en un Intel i7-9700 con Windows y Node.js 26. Cada release incluye 10 commits, changelog, commit, tag y push a un repositorio local. No incluye la publicación en npm, que depende de npm y de tu red. Pruébalo con `pnpm benchmark` ([código](https://github.com/orazchollaev/shipeasy/blob/main/scripts/benchmark.ts)). Las demás herramientas reparten el trabajo de otra forma, así que no se midieron.
 
 ## Cuál elegir
 

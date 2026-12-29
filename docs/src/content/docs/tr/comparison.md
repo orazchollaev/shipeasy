@@ -31,9 +31,11 @@ Bu araçlar aynı sorunu farklı yollarla çözer. En büyük fark, sürüm numa
 
 ## Kurulum boyutu
 
+shipeasy yalnızca tek bir paket kurar. En yakın araç yaklaşık 10 kat, release-it ise yaklaşık 150 kat büyüktür.
+
 | | Sürüm | Kurulan paket | Boyut | Node.js |
 | --- | --- | --- | --- | --- |
-| **shipeasy** | 0.5.1 | 1 | 0,2 MB | 20 veya üstü |
+| **shipeasy** | 0.7.0 | 1 | 0,2 MB | 20 veya üstü |
 | Changesets | 3.2.0 | 40 | 2,2 MB | 22.11 veya üstü |
 | release-it | 21.3.0 | 151 | 30 MB | 22.22 veya üstü |
 | release-please | 17.13.1 | 163 | 91 MB | 22 veya üstü |
@@ -41,18 +43,6 @@ Bu araçlar aynı sorunu farklı yollarla çözer. En büyük fark, sürüm numa
 | semantic-release | 26.0.3 | 427 | 52 MB | 26.13 veya üstü |
 
 Aralık 2026'da Windows'ta, boş bir projede `npm install <paket>` çalıştırılıp `node_modules` içindeki her şey sayılarak ölçüldü. release-please genelde GitHub Action olarak, np ise çoğunlukla global kurulur; bu durumda projene bu yükü eklemezler.
-
-## Hız
-
-shipeasy aynı release'i release-it'ten 2 kattan fazla hızlı yapar:
-
-| | shipeasy | release-it | Fark |
-| --- | --- | --- | --- |
-| Tam release | 0,67 sn | 1,52 sn | 2,3 kat |
-| Dry run | 0,39 sn | 0,85 sn | 2,2 kat |
-| Açılış (`--version`) | 0,06 sn | 0,30 sn | 5,2 kat |
-
-Aralık 2026'da 7 çalıştırmanın medyanı; shipeasy 0.5.1 ve changelog eklentili release-it 21.3.0, Intel i7-9700, Windows ve Node.js 26. Her release 10 commit, changelog, commit, tag ve yerel bir depoya push içerir. npm'e yayınlama dahil değildir; o süre npm'e ve ağına bağlıdır. Kendin denemek için `pnpm benchmark` çalıştır ([kaynak](https://github.com/orazchollaev/shipeasy/blob/main/scripts/benchmark.ts)). Diğer araçlar işi farklı böldüğü için süreleri ölçülmedi.
 
 ## Hangisini seçmeli
 

@@ -3,7 +3,7 @@ title: "release-it'ten geçiş"
 description: "Bir projeyi release-it'ten shipeasy'ye taşı: ayarların, hook'ların ve komutların karşılıkları, tag adlarını koruma ve farklı çalışan noktalar."
 ---
 
-Çoğu npm paketi için geçiş tek bir config dosyasından ibarettir. Mevcut tag'lerin ve `CHANGELOG.md` olduğu gibi kalır; shipeasy yeni bölümleri üste ekler. Release'lerin de [2 kattan fazla hızlanır](/tr/comparison/#hız).
+Çoğu npm paketi için geçiş tek bir config dosyasından ibarettir. Mevcut tag'lerin ve `CHANGELOG.md` olduğu gibi kalır; shipeasy yeni bölümleri üste ekler. Üstelik [151 yerine 1 paket](/tr/comparison/#kurulum-boyutu) kurarsın.
 
 ## Önce kontrol et
 

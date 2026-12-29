@@ -3,7 +3,7 @@ title: "Umstieg von release-it"
 description: "Ein Projekt von release-it auf shipeasy umstellen: passende Optionen, Hooks und Befehle, bestehende Tag-Namen behalten und was anders funktioniert."
 ---
 
-Für die meisten npm-Pakete besteht der Umstieg aus einer Konfigurationsdatei. Deine Tags und die `CHANGELOG.md` bleiben, wie sie sind; shipeasy fügt neue Abschnitte oben ein. Außerdem läuft ein Release [mehr als doppelt so schnell](/de/comparison/#geschwindigkeit).
+Für die meisten npm-Pakete besteht der Umstieg aus einer Konfigurationsdatei. Deine Tags und die `CHANGELOG.md` bleiben, wie sie sind; shipeasy fügt neue Abschnitte oben ein. Außerdem wird [1 Paket statt 151](/de/comparison/#installationsgröße) installiert.
 
 ## Vorher prüfen
 

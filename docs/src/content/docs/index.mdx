@@ -18,15 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
-import Speed from '../../components/Speed.astro';
+import Size from '../../components/Size.astro';
 
-## More than 2× faster than release-it
+## 0.2 MB, one package
 
-The same release takes 0.67 seconds instead of 1.52: read 10 commits, bump the version, write the changelog, commit, tag and push.
+shipeasy has no dependencies. The next smallest tool, Changesets, takes 10× more space, and release-it installs 151 packages.
 
-<Speed locale="en" release="Full release" dryRun="Dry run" tool="Tool" time="Time" />
+<Size locale="en" tool="Tool" size="Size" packages="Packages" />
 
-[See how it was measured](/comparison/#speed)
+[See the versions and the method](/comparison/#install-size)
 
 <CardGrid stagger>
   <Card title="Conventional commits" icon="approve-check">

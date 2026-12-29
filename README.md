@@ -21,7 +21,7 @@ Zero-dependency, type-safe release automation for npm, Go, Rust, Python and Java
 
 One command bumps the version, **writes a new section to `CHANGELOG.md`**, commits, tags, pushes and publishes. Everything is configurable, and `--dry-run` shows exactly what would happen first.
 
-**More than 2× faster than release-it:** the same release takes 0.67 s instead of 1.52 s, with 1 package installed instead of 151 ([benchmark](#comparison)).
+**0.2 MB, one package:** no dependencies. release-it installs 151 packages and 30 MB ([comparison](#comparison)).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/orazchollaev/shipeasy/main/docs/public/brand/dry-run.png" alt="Output of npx shipeasy --dry-run: the release plan, the changelog section and every command that would run" width="640">
@@ -509,26 +509,29 @@ pnpm docs:build   # static site in docs/dist (pnpm --dir docs install first)
 
 ## Comparison
 
-### Speed
+### Install size
 
-| | shipeasy | release-it | Faster |
-| --- | --- | --- | --- |
-| Full release | 0.67 s | 1.52 s | 2.3× |
-| Dry run | 0.39 s | 0.85 s | 2.2× |
-| Start (`--version`) | 0.06 s | 0.30 s | 5.2× |
+| | Size | Packages installed |
+| --- | --- | --- |
+| **shipeasy** | **0.2 MB** | **1** |
+| Changesets | 2.2 MB | 40 |
+| release-it | 30 MB | 151 |
+| np | 38 MB | 356 |
+| semantic-release | 52 MB | 427 |
+| release-please | 91 MB | 163 |
 
-Medians of 7 runs with shipeasy 0.5.1 and release-it 21.3.0 with its changelog plugin (Intel i7-9700, Windows, Node.js 26). Each release covers 10 commits, a changelog, a commit, a tag and a push to a local repository; publishing to npm is not included. Run it yourself: `pnpm benchmark`.
+Everything in `node_modules` after `npm install <package>` in an empty project.
 
 ### Features
 
-| | Version comes from | Packages installed | Monorepos | GitLab releases | Undo a release |
-| --- | --- | --- | --- | --- | --- |
-| **shipeasy** | commits, or your choice | 1 | Yes | No | Yes |
-| release-it | your choice, or commits with a plugin | 151 | Plugin | Yes | No |
-| semantic-release | commits | 427 | Community | Plugin | No |
-| Changesets | a change file per change | 40 | Yes | No | No |
-| np | your choice | 356 | No | No | No |
-| release-please | commits | 163 | Yes | No | No |
+| | Version comes from | Monorepos | GitLab releases | Undo a release |
+| --- | --- | --- | --- | --- |
+| **shipeasy** | commits, or your choice | Yes | No | Yes |
+| release-it | your choice, or commits with a plugin | Plugin | Yes | No |
+| semantic-release | commits | Community | Plugin | No |
+| Changesets | a change file per change | Yes | No | No |
+| np | your choice | No | No | No |
+| release-please | commits | Yes | No | No |
 
 Measured in December 2026. The [full comparison](https://shipeasy.web.app/comparison/) has the versions, the method, and when each of the others is the better choice.
 
@@ -543,7 +546,6 @@ pnpm install
 pnpm test        # node:test, includes integration tests against real temporary git repos
 pnpm typecheck
 pnpm build
-pnpm benchmark   # time shipeasy against release-it (about a minute)
 pnpm release:dry # shipeasy releasing itself, as a preview
 ```
 

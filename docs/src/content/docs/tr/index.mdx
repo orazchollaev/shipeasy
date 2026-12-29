@@ -18,15 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
-import Speed from '../../../components/Speed.astro';
+import Size from '../../../components/Size.astro';
 
-## release-it'ten 2 kattan fazla hızlı
+## 0,2 MB, tek paket
 
-Aynı release 1,52 yerine 0,67 saniye sürüyor: 10 commit'i oku, sürümü artır, changelog'u yaz, commit'le, tag'le ve push et.
+shipeasy'nin hiç bağımlılığı yok. Ona en yakın araç olan Changesets 10 kat fazla yer kaplar, release-it ise 151 paket kurar.
 
-<Speed locale="tr" release="Tam release" dryRun="Dry run" tool="Araç" time="Süre" />
+<Size locale="tr" tool="Araç" size="Boyut" packages="Paket" />
 
-[Nasıl ölçüldüğünü gör](/tr/comparison/#hız)
+[Sürümleri ve ölçüm yöntemini gör](/tr/comparison/#kurulum-boyutu)
 
 <CardGrid stagger>
   <Card title="Conventional commit" icon="approve-check">

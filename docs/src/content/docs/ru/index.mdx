@@ -18,15 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
-import Speed from '../../../components/Speed.astro';
+import Size from '../../../components/Size.astro';
 
-## Более чем в 2 раза быстрее release-it
+## 0,2 МБ, один пакет
 
-Тот же релиз занимает 0,67 секунды вместо 1,52: прочитать 10 коммитов, поднять версию, записать changelog, сделать коммит, тег и push.
+У shipeasy нет зависимостей. Ближайший по размеру инструмент, Changesets, занимает в 10 раз больше места, а release-it устанавливает 151 пакет.
 
-<Speed locale="ru" release="Полный релиз" dryRun="Dry run" tool="Инструмент" time="Время" />
+<Size locale="ru" tool="Инструмент" size="Размер" packages="Пакеты" />
 
-[Как это измерено](/ru/comparison/#скорость)
+[Версии и способ измерения](/ru/comparison/#размер-установки)
 
 <CardGrid stagger>
   <Card title="Conventional commits" icon="approve-check">

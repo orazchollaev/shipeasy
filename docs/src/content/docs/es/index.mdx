@@ -18,15 +18,15 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
-import Speed from '../../../components/Speed.astro';
+import Size from '../../../components/Size.astro';
 
-## Más del doble de rápido que release-it
+## 0,2 MB, un solo paquete
 
-El mismo release tarda 0,67 segundos en lugar de 1,52: leer 10 commits, subir la versión, escribir el changelog, hacer commit, crear el tag y hacer push.
+shipeasy no tiene dependencias. La siguiente herramienta más pequeña, Changesets, ocupa 10 veces más, y release-it instala 151 paquetes.
 
-<Speed locale="es" release="Release completo" dryRun="Dry run" tool="Herramienta" time="Tiempo" />
+<Size locale="es" tool="Herramienta" size="Tamaño" packages="Paquetes" />
 
-[Cómo se midió](/es/comparison/#velocidad)
+[Ver las versiones y el método](/es/comparison/#tamaño-de-instalación)
 
 <CardGrid stagger>
   <Card title="Conventional commits" icon="approve-check">
