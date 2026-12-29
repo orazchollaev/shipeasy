@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 (2026-12-29)
+
+### Features
+
+- **go:** rewrite imports on a major release and support init (36feeb3)
+- support Rust, Python and Java projects (97f786c)
+- support Yarn and Bun and detect the package manager in monorepos (13d2193)
+- add ready-made changelog styles (plain, emoji, badges) (21a9690)
+
+### Documentation
+
+- cover the new languages in the remaining guides (4c43f3a)
+- add a what's new page built from CHANGELOG.md (7fe82f6)
+
 ## 0.6.0 (2026-12-28)
 
 ### Features
