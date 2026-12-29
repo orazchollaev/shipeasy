@@ -38,7 +38,7 @@ One command bumps the version, **writes a new section to `CHANGELOG.md`**, commi
 - [Mobile apps (Capacitor)](#mobile-apps-capacitor)
 - [Go modules](#go-modules)
 - [Resume and undo](#resume-and-undo)
-- [pnpm and npm](#pnpm-and-npm)
+- [JavaScript package managers](#javascript-package-managers)
 - [Hooks](#hooks)
 - [CLI reference](#cli-reference)
 - [Configuration reference](#configuration-reference)
@@ -311,13 +311,14 @@ shipeasy undo --deprecate  # also deprecate the version on npm
 
 `undo` restores the files before a commit, drops an unpushed release commit and its tag, and for a pushed release deletes the remote tag and **reverts** the commit with a new one (history is never rewritten). A version already on npm cannot be unpublished after 72 hours, so it is deprecated instead; a GitHub release or a version the Go proxy served is reported, not removed. While a release is unfinished, a new one is refused. In a monorepo run both inside the package directory.
 
-## pnpm and npm
+## JavaScript package managers
 
 shipeasy detects which tool publishes your package (`packageManager` option, default `auto`):
 
 1. the `"packageManager"` field of `package.json` (`pnpm@9.1.0`),
-2. otherwise a `pnpm-lock.yaml` next to it,
-3. otherwise npm.
+2. otherwise the lockfile: `pnpm-lock.yaml`, `bun.lock` or `.yarnrc.yml`,
+3. otherwise the same two in the folders above, up to the repository root (monorepos),
+4. otherwise npm.
 
 Force it with `"packageManager": "pnpm"` in the config.
 
@@ -326,9 +327,11 @@ Force it with `"packageManager": "pnpm"` in the config.
 | Publish command | `npm publish` | `pnpm publish --no-git-checks` |
 | Lockfile version bump | `package-lock.json` | none needed (pnpm's lockfile has no package version) |
 
+**Yarn** 2 and newer publish with `yarn npm publish`, **Bun** with `bun publish`. Yarn 1 projects publish with `npm publish`.
+
 `--no-git-checks` is added because pnpm would otherwise refuse to publish when the branch is not in sync with the remote; shipeasy has already made its own preflight checks and pushed.
 
-The dist-tag (`--tag`) and `npm.access` (`public`/`restricted`, needed for the first publish of a scoped package) work with both. Hooks are plain shell commands, so use whichever you like: `"beforeBump": ["pnpm test"]`.
+The dist-tag (`--tag`) and `npm.access` (`public`/`restricted`, needed for the first publish of a scoped package) work with all of them. Hooks are plain shell commands, so use whichever you like: `"beforeBump": ["pnpm test"]`.
 
 ## Hooks
 
@@ -378,7 +381,7 @@ Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. 
 | Option | Default | Description |
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease identifier |
-| `packageManager` | `"auto"` | `auto`, `npm` or `pnpm` |
+| `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) or `bun` |
 | `git.commit` | `true` | Commit the release |
 | `git.tag` | `true` | Create an annotated tag |
 | `git.push` | `true` | `git push --follow-tags` (skipped without a remote) |

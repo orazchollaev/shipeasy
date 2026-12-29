@@ -9,7 +9,7 @@ Put options in `.shipeasy.json`, or under a `"shipeasy"` key in `package.json`. 
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease identifier |
 | `ecosystem` | `"auto"` | `auto`, `npm` or `go` (`auto`: versioned `package.json` → npm, else `go.mod` → Go) |
-| `packageManager` | `"auto"` | `auto`, `npm` or `pnpm` |
+| `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) or `bun` |
 | `git.commit` | `true` | Commit the release |
 | `git.tag` | `true` | Create an annotated tag |
 | `git.push` | `true` | `git push --follow-tags` (skipped without a remote) |

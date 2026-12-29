@@ -6,7 +6,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   preid: 'Prerelease identifier used by prerelease bumps (1.0.0 → 1.0.1-beta.0).',
   ecosystem:
     'What is released. "auto": npm when there is a versioned package.json, otherwise Go when there is a go.mod.',
-  packageManager: 'Which tool publishes the package. "auto" detects pnpm or npm.',
+  packageManager:
+    'Which tool publishes the npm package ("yarn" is Yarn 2 or newer). "auto" detects it from the packageManager field or the lockfile.',
   git: 'Git steps of a release.',
   'git.commit': 'Commit the changed files.',
   'git.tag': 'Create an annotated tag.',

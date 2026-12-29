@@ -9,7 +9,7 @@ Seçenekleri `.shipeasy.json` dosyasına ya da `package.json` içindeki `"shipea
 | --- | --- | --- |
 | `preid` | `"beta"` | Prerelease tanımlayıcısı |
 | `ecosystem` | `"auto"` | `auto`, `npm` veya `go` (`auto`: sürümlü `package.json` → npm, yoksa `go.mod` → Go) |
-| `packageManager` | `"auto"` | `auto`, `npm` veya `pnpm` |
+| `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) veya `bun` |
 | `git.commit` | `true` | Sürümü commit'le |
 | `git.tag` | `true` | Açıklamalı bir tag oluştur |
 | `git.push` | `true` | `git push --follow-tags` (remote yoksa atlanır) |

@@ -90,8 +90,8 @@ export interface ShipeasyConfig {
   preid: string;
   /** What is being released. `auto`: npm when there is a versioned package.json, else Go (go.mod). */
   ecosystem: 'auto' | 'npm' | 'go';
-  /** Which tool publishes the package. `auto` detects pnpm or npm. */
-  packageManager: 'auto' | 'npm' | 'pnpm';
+  /** Which tool publishes the npm package. `auto` detects it. */
+  packageManager: 'auto' | 'npm' | 'pnpm' | 'yarn' | 'bun';
   git: GitConfig;
   npm: NpmConfig;
   changelog: ChangelogConfig;
@@ -186,7 +186,7 @@ export const CONFIG_SCHEMA: Schema = {
     $schema: str,
     preid: str,
     ecosystem: { type: 'oneOf', values: ['auto', 'npm', 'go'] },
-    packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm'] },
+    packageManager: { type: 'oneOf', values: ['auto', 'npm', 'pnpm', 'yarn', 'bun'] },
     git: {
       type: 'object',
       fields: {

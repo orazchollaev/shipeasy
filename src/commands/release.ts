@@ -256,7 +256,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     doPush && 'git push --follow-tags',
     config.github.release &&
       `GitHub release ${render(config.github.releaseName, { name: pkg.name, version })}${ghRepo ? ` (${ghRepo.owner}/${ghRepo.repo})` : ''}${ghToken ? '' : ' via browser'}`,
-    config.npm.publish && `${pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
+    config.npm.publish && `${pm === 'yarn' ? 'yarn npm' : pm} publish${distTag ? ` --tag ${distTag}` : ''}`,
     isGo && `Go modules are published by their tag: ${tagName}${doPush ? '' : ' (push it yourself)'}`,
     isGo &&
       doPush &&

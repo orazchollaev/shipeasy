@@ -9,7 +9,7 @@ description: "Размещайте опции в .shipeasy.json или под к
 | --- | --- | --- |
 | `preid` | `"beta"` | Идентификатор пререлиза |
 | `ecosystem` | `"auto"` | `auto`, `npm` или `go` (`auto`: `package.json` с версией → npm, иначе `go.mod` → Go) |
-| `packageManager` | `"auto"` | `auto`, `npm` или `pnpm` |
+| `packageManager` | `"auto"` | `auto`, `npm`, `pnpm`, `yarn` (2+) или `bun` |
 | `git.commit` | `true` | Коммитить релиз |
 | `git.tag` | `true` | Создавать аннотированный тег |
 | `git.push` | `true` | `git push --follow-tags` (пропускается без remote) |

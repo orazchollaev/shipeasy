@@ -19,9 +19,9 @@ export interface ExecutorOptions {
   logger: Logger;
 }
 
-// npm/npx/pnpm are .cmd shims on Windows and cannot be spawned without a shell.
+// These are .cmd or .bat scripts on Windows and cannot be spawned without a shell.
 const needsShell = (file: string): boolean =>
-  process.platform === 'win32' && (file === 'npm' || file === 'npx' || file === 'pnpm');
+  process.platform === 'win32' && /^(?:npm|npx|pnpm|yarn|bun)$/.test(file);
 
 const quote = (arg: string): string => (/^[\w./:@=-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '\\"')}"`);
 

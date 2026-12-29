@@ -29,9 +29,11 @@
       "enum": [
         "auto",
         "npm",
-        "pnpm"
+        "pnpm",
+        "yarn",
+        "bun"
       ],
-      "description": "Which tool publishes the package. \"auto\" detects pnpm or npm.",
+      "description": "Which tool publishes the npm package (\"yarn\" is Yarn 2 or newer). \"auto\" detects it from the packageManager field or the lockfile.",
       "default": "auto"
     },
     "git": {

@@ -36,7 +36,7 @@ describe('config', () => {
   });
 
   it('validates the changelog and packageManager options', () => {
-    assert.throws(() => parseConfig({ packageManager: 'bun' }, 't'), /"packageManager" must be one of/);
+    assert.throws(() => parseConfig({ packageManager: 'deno' }, 't'), /"packageManager" must be one of/);
     assert.throws(
       () => parseConfig({ changelog: { sections: [{ type: 'feat' }] } }, 't'),
       /"changelog.sections"/,
