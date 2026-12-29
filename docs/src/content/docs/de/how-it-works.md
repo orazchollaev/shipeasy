@@ -13,10 +13,10 @@ shipeasy führt diese Schritte der Reihe nach aus und bricht beim ersten Fehler 
 | 2 | **Version bestimmen** | Aus dem übergebenen Inkrement oder aus den Commits seit dem letzten Tag (`auto`). |
 | 3 | **Plan + Bestätigung** | Gibt den Plan aus und fragt `Proceed? (y/N)`. Wird mit `--yes`/`--ci` übersprungen. |
 | 4 | `hooks.beforeBump` | Deine Shell-Befehle, z. B. Tests. Es wurde noch nichts geändert, ein Fehler ist also unkritisch. |
-| 5 | **Dateien schreiben** | Version in `package.json`, Versionen in `package-lock.json` (falls vorhanden) und ein neuer Abschnitt in `CHANGELOG.md`. |
+| 5 | **Dateien schreiben** | Die Version in der Projektdatei (`package.json`, `Cargo.toml`, …) und in ihrem Lockfile und ein neuer Abschnitt in `CHANGELOG.md`. |
 | 6 | `hooks.afterBump` | z. B. neu bauen, damit die Artefakte die neue Version tragen. |
 | 7 | **Git** | `git add` der geänderten Dateien → `git commit` → annotierter `git tag` → `git push --follow-tags`. |
-| 8 | **Veröffentlichen** | `npm publish` oder `pnpm publish`. |
+| 8 | **Veröffentlichen** | Das übliche Werkzeug deiner Sprache: `npm publish`, `cargo publish`, … Siehe [Rust, Python und Java](/de/languages/). |
 | 9 | **GitHub-Release** | Optional: erstellt ein Release für den Tag, mit dem Changelog-Abschnitt als Notes. |
 | 10 | `hooks.afterRelease` | z. B. benachrichtigen, Docs deployen. |
 

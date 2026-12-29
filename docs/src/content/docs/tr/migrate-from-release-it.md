@@ -94,7 +94,7 @@ Changelog için eklenti gerekmez, varsayılan olarak açıktır.
 | `git.requireCleanWorkingDir` | `git.requireCleanDir` |
 | `npm.publish`, `npm.tag` | aynı adlar |
 | `npm.publishArgs: ["--access public"]` | `npm.access: "public"` |
-| `npm.publishPackageManager` | `packageManager` (`npm` ya da `pnpm`, varsayılan olarak algılanır) |
+| `npm.publishPackageManager` | `packageManager` (`npm`, `pnpm`, `yarn`, `bun`, varsayılan olarak algılanır) |
 | `github.release`, `github.draft`, `github.releaseName` | aynı adlar |
 | `github.releaseNotes` | `github.notes`, komut yerine metin şablonu |
 | `github.tokenRef` | `github.tokenEnv` |

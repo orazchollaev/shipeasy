@@ -35,6 +35,7 @@ shipeasy undo --deprecate # sürümü npm'de de deprecate et
 | commit ve tag var, push yok | tag'i siler, release commit'ini düşürür |
 | push edildi | uzak ve yerel tag'i siler, commit'i yeni bir commit ile **revert** eder; geçmiş asla yeniden yazılmaz |
 | npm'e yayınlandı | 72 saatten sonra hiçbir şey silinemez; not yazar ya da `--deprecate` ile sürümü deprecate eder |
+| crates.io, PyPI veya Maven'a yayınlandı | sürüm orada kalır; ne yapabileceğini yazar |
 
 Çalışma ağacı kirliyse veya release'ten sonra başka commit atıldıysa reddeder. GitHub release'i ve Go modül proxy'sinin zaten sunduğu bir sürüm silinmez; shipeasy bunu sana söyler.
 

@@ -88,8 +88,9 @@ npx shipeasy init --force  # overwrite an existing one
 
 | It finds… | It writes… |
 | --- | --- |
-| a `typecheck` / `test` script | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — uses pnpm or npm as detected |
+| a `typecheck` / `test` script | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — uses the detected package manager |
 | a `build` script | `hooks.afterBump` (`… run build`) |
+| a `go.mod` / `Cargo.toml` | `hooks.beforeBump` (`go test ./...` / `cargo test`) |
 | a github.com `origin` remote | `github.release: true` |
 | a scoped package (`@me/pkg`) | `npm.access: "public"` |
 | you are on `main` / `master` | `git.requireBranch` set to that branch |
@@ -106,10 +107,10 @@ shipeasy runs these steps in order and stops at the first failure:
 | 2 | **Decide the version** | From the increment you passed, or from commits since the last tag (`auto`). |
 | 3 | **Plan + confirm** | Prints the plan and asks `Proceed? (y/N)`. Skipped with `--yes`/`--ci`. |
 | 4 | `hooks.beforeBump` | Your shell commands, e.g. tests. Nothing has been changed yet, so a failure is harmless. |
-| 5 | **Write files** | `package.json` version, `package-lock.json` versions (if present), and a new `CHANGELOG.md` section. |
+| 5 | **Write files** | The version in the project file (`package.json`, `Cargo.toml`, …) and its lockfile, and a new `CHANGELOG.md` section. |
 | 6 | `hooks.afterBump` | e.g. rebuild so artifacts carry the new version. |
 | 7 | **Git** | `git add` the changed files → `git commit` → annotated `git tag` → `git push --follow-tags`. |
-| 8 | **Publish** | `npm publish` or `pnpm publish`. |
+| 8 | **Publish** | The usual tool of your language: `npm publish`, `cargo publish`, … See [Rust, Python and Java](https://shipeasy.web.app/languages/). |
 | 9 | **GitHub release** | Optional: creates a release for the tag, with the changelog section as notes. |
 | 10 | `hooks.afterRelease` | e.g. notify, deploy docs. |
 
@@ -324,7 +325,7 @@ shipeasy undo              # roll back the last release
 shipeasy undo --deprecate  # also deprecate the version on npm
 ```
 
-`undo` restores the files before a commit, drops an unpushed release commit and its tag, and for a pushed release deletes the remote tag and **reverts** the commit with a new one (history is never rewritten). A version already on npm cannot be unpublished after 72 hours, so it is deprecated instead; a GitHub release or a version the Go proxy served is reported, not removed. While a release is unfinished, a new one is refused. In a monorepo run both inside the package directory.
+`undo` restores the files before a commit, drops an unpushed release commit and its tag, and for a pushed release deletes the remote tag and **reverts** the commit with a new one (history is never rewritten). A version already on npm cannot be unpublished after 72 hours, so it is deprecated instead; a GitHub release or a version on the Go proxy, crates.io, PyPI or Maven is reported, not removed. While a release is unfinished, a new one is refused. In a monorepo run both inside the package directory.
 
 ## JavaScript package managers
 

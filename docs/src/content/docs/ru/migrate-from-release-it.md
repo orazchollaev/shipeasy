@@ -94,7 +94,7 @@ description: "Как перевести проект с release-it на shipeasy
 | `git.requireCleanWorkingDir` | `git.requireCleanDir` |
 | `npm.publish`, `npm.tag` | те же имена |
 | `npm.publishArgs: ["--access public"]` | `npm.access: "public"` |
-| `npm.publishPackageManager` | `packageManager` (`npm` или `pnpm`, по умолчанию определяется сам) |
+| `npm.publishPackageManager` | `packageManager` (`npm`, `pnpm`, `yarn`, `bun`, по умолчанию определяется сам) |
 | `github.release`, `github.draft`, `github.releaseName` | те же имена |
 | `github.releaseNotes` | `github.notes`, текстовый шаблон вместо команды |
 | `github.tokenRef` | `github.tokenEnv` |

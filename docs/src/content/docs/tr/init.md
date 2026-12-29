@@ -12,8 +12,9 @@ npx shipeasy init --force  # overwrite an existing one
 
 | Bulduğu… | Yazdığı… |
 | --- | --- |
-| bir `typecheck` / `test` script'i | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — algılanan duruma göre pnpm veya npm kullanır |
+| bir `typecheck` / `test` script'i | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — algılanan paket yöneticisini kullanır |
 | bir `build` script'i | `hooks.afterBump` (`… run build`) |
+| bir `go.mod` / `Cargo.toml` | `hooks.beforeBump` (`go test ./...` / `cargo test`) |
 | github.com üzerinde bir `origin` remote'u | `github.release: true` |
 | scope'lu bir paket (`@me/pkg`) | `npm.access: "public"` |
 | `main` / `master` dalındasın | `git.requireBranch` o dala ayarlanır |

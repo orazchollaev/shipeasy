@@ -13,10 +13,10 @@ shipeasy bu adımları sırayla çalıştırır ve ilk hatada durur:
 | 2 | **Sürümü belirle** | Verdiğin artışa göre ya da son tag'den beri yapılan commit'lere göre (`auto`). |
 | 3 | **Plan + onay** | Planı yazdırır ve `Proceed? (y/N)` sorar. `--yes`/`--ci` ile atlanır. |
 | 4 | `hooks.beforeBump` | Kendi shell komutların, örn. testler. Henüz hiçbir şey değişmediği için burada hata olması zararsızdır. |
-| 5 | **Dosyaları yaz** | `package.json` sürümü, `package-lock.json` sürümleri (varsa) ve `CHANGELOG.md` içine yeni bir bölüm. |
+| 5 | **Dosyaları yaz** | Proje dosyasındaki (`package.json`, `Cargo.toml`, …) ve lockfile'ındaki sürüm ve `CHANGELOG.md` içine yeni bir bölüm. |
 | 6 | `hooks.afterBump` | örn. çıktıların yeni sürümü taşıması için yeniden build. |
 | 7 | **Git** | Değişen dosyalar için `git add` → `git commit` → açıklamalı `git tag` → `git push --follow-tags`. |
-| 8 | **Yayınla** | `npm publish` veya `pnpm publish`. |
+| 8 | **Yayınla** | Dilinin kendi aracı: `npm publish`, `cargo publish`, … Bkz. [Rust, Python ve Java](/tr/languages/). |
 | 9 | **GitHub release** | İsteğe bağlı: tag için, notları changelog bölümü olan bir release oluşturur. |
 | 10 | `hooks.afterRelease` | örn. bildirim gönderme, dokümanları deploy etme. |
 

@@ -13,10 +13,10 @@ shipeasy runs these steps in order and stops at the first failure:
 | 2 | **Decide the version** | From the increment you passed, or from commits since the last tag (`auto`). |
 | 3 | **Plan + confirm** | Prints the plan and asks `Proceed? (y/N)`. Skipped with `--yes`/`--ci`. |
 | 4 | `hooks.beforeBump` | Your shell commands, e.g. tests. Nothing has been changed yet, so a failure is harmless. |
-| 5 | **Write files** | `package.json` version, `package-lock.json` versions (if present), and a new `CHANGELOG.md` section. |
+| 5 | **Write files** | The version in the project file (`package.json`, `Cargo.toml`, …) and its lockfile, and a new `CHANGELOG.md` section. |
 | 6 | `hooks.afterBump` | e.g. rebuild so artifacts carry the new version. |
 | 7 | **Git** | `git add` the changed files → `git commit` → annotated `git tag` → `git push --follow-tags`. |
-| 8 | **Publish** | `npm publish` or `pnpm publish`. |
+| 8 | **Publish** | The usual tool of your language: `npm publish`, `cargo publish`, … See [Rust, Python and Java](/languages/). |
 | 9 | **GitHub release** | Optional: creates a release for the tag, with the changelog section as notes. |
 | 10 | `hooks.afterRelease` | e.g. notify, deploy docs. |
 

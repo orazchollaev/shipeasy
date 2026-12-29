@@ -35,6 +35,7 @@ shipeasy undo --deprecate # además depreca la versión en npm
 | commit y etiqueta, sin push | borra la etiqueta y descarta el commit del release |
 | push hecho | borra la etiqueta remota y local y **revierte** el commit con un commit nuevo; el historial nunca se reescribe |
 | publicado en npm | pasadas 72 horas no se puede borrar nada, así que muestra una nota o depreca la versión con `--deprecate` |
+| publicado en crates.io, PyPI o Maven | la versión se queda allí; muestra qué puedes hacer |
 
 Se niega si el árbol de trabajo está sucio o si se hicieron otros commits después del release. Un GitHub release y una versión que el proxy de módulos de Go ya sirvió no se eliminan; shipeasy te lo indica.
 

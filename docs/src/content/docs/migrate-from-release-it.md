@@ -94,7 +94,7 @@ The changelog needs no plugin and is on by default.
 | `git.requireCleanWorkingDir` | `git.requireCleanDir` |
 | `npm.publish`, `npm.tag` | same names |
 | `npm.publishArgs: ["--access public"]` | `npm.access: "public"` |
-| `npm.publishPackageManager` | `packageManager` (`npm` or `pnpm`, detected by default) |
+| `npm.publishPackageManager` | `packageManager` (`npm`, `pnpm`, `yarn`, `bun`, detected by default) |
 | `github.release`, `github.draft`, `github.releaseName` | same names |
 | `github.releaseNotes` | `github.notes`, a text template instead of a command |
 | `github.tokenRef` | `github.tokenEnv` |

@@ -12,8 +12,9 @@ npx shipeasy init --force  # overwrite an existing one
 
 | Находит… | Записывает… |
 | --- | --- |
-| скрипт `typecheck` / `test` | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — используется pnpm или npm, в зависимости от определённого |
+| скрипт `typecheck` / `test` | `hooks.beforeBump` (`pnpm run typecheck`, `pnpm test`) — используется определённый менеджер пакетов |
 | скрипт `build` | `hooks.afterBump` (`… run build`) |
+| `go.mod` / `Cargo.toml` | `hooks.beforeBump` (`go test ./...` / `cargo test`) |
 | remote `origin` на github.com | `github.release: true` |
 | пакет со scope (`@me/pkg`) | `npm.access: "public"` |
 | вы на ветке `main` / `master` | `git.requireBranch` с этой веткой |

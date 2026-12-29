@@ -35,6 +35,7 @@ shipeasy undo --deprecate # also deprecate the version on npm
 | committed and tagged, not pushed | deletes the tag and drops the release commit |
 | pushed | deletes the remote and local tag and **reverts** the commit with a new commit; history is never rewritten |
 | published to npm | nothing can be removed after 72 hours, so it prints a note, or deprecates the version with `--deprecate` |
+| published to crates.io, PyPI or Maven | the version stays there; it prints what you can do |
 
 It refuses when the working tree is dirty or when other commits were made after the release. A GitHub release and a version the Go module proxy has already served are not removed; shipeasy tells you so.
 

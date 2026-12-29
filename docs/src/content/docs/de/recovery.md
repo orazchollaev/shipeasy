@@ -35,6 +35,7 @@ shipeasy undo --deprecate # markiert die Version zusätzlich bei npm als veralte
 | committet und getaggt, nicht gepusht | löscht den Tag und verwirft den Release-Commit |
 | gepusht | löscht den Remote- und lokalen Tag und **revertiert** den Commit mit einem neuen Commit; die Historie wird nie umgeschrieben |
 | auf npm veröffentlicht | nach 72 Stunden lässt sich nichts mehr entfernen, daher gibt es einen Hinweis oder mit `--deprecate` eine Deprecation |
+| auf crates.io, PyPI oder Maven veröffentlicht | die Version bleibt dort; shipeasy zeigt, was du tun kannst |
 
 Es verweigert die Arbeit bei schmutzigem Arbeitsbaum oder wenn nach dem Release weitere Commits entstanden sind. Ein GitHub-Release und eine vom Go-Modul-Proxy bereits ausgelieferte Version werden nicht entfernt; shipeasy weist darauf hin.
 
