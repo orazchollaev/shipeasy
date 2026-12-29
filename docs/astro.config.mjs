@@ -52,7 +52,7 @@ export default defineConfig({
         },
         {
           ...group('Reference', 'Referans', 'Справочник', 'Referencia', 'Referenz'),
-          items: ['cli', 'configuration', 'api'],
+          items: ['cli', 'configuration', 'api', 'releases'],
         },
       ],
       customCss: ['@fontsource-variable/onest', './src/styles/custom.css'],
