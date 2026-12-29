@@ -92,6 +92,20 @@ describe('release (Go module)', () => {
     assert.equal(git('status', '--porcelain'), '');
   });
 
+  it('rewrites the imports for a new major, except those of nested modules', async () => {
+    const source = (path: string) =>
+      `package main\n\nimport "${path}/a"\nimport (\n\t"fmt"\n\tx "${path}/b"\n\t"github.com/me/app/api/c"\n\t"github.com/me/apple"\n)\n\nvar s = "github.com/me/app/b"\n`;
+    await mkdir(join(dir, 'api'));
+    await writeFile(join(dir, 'api', 'go.mod'), 'module github.com/me/app/api\n');
+    await writeFile(join(dir, 'main.go'), source('github.com/me/app'));
+    git('add', '.');
+    git('tag', 'v1.0.0');
+    commit('feat!: break everything');
+    await release({ cwd: dir, logger, executor: makeExecutor()(dir), config: base });
+    assert.equal(await readFile(join(dir, 'main.go'), 'utf8'), source('github.com/me/app/v2'));
+    assert.equal(git('status', '--porcelain'), '');
+  });
+
   it('pushes the tag and warms the Go proxy; a proxy failure only warns', async () => {
     const remote = await pushRemote();
     try {

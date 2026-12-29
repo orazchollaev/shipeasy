@@ -19,7 +19,7 @@ shipeasy minor
 
 ## Hauptversionen
 
-Go verlangt, dass der Modulpfad ab Version 2 auf `/vN` endet. Wechselt ein Release auf Major 2+, schreibt shipeasy die `module`-Zeile der `go.mod` um (`example.com/app` → `example.com/app/v2`) und warnt, dass du die Import-Pfade im Code anpassen musst. Die Imports selbst umzuschreiben bleibt dir überlassen.
+Go verlangt, dass der Modulpfad ab Version 2 auf `/vN` endet. Wechselt ein Release auf Major 2+, schreibt shipeasy die `module`-Zeile der `go.mod` um (`example.com/app` → `example.com/app/v2`) und die Imports in deinen `.go`-Dateien. Andere Module, die deines importieren, müssen ihre Import-Pfade selbst anpassen.
 
 ## Workspaces
 

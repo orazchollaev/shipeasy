@@ -11,8 +11,8 @@ export interface NativeChange {
   /** Path relative to the package directory. */
   readonly file: string;
   readonly text: string;
-  /** One line for the release plan. */
-  readonly summary: string;
+  /** One line for the release plan; left out when another line covers it. */
+  readonly summary?: string;
 }
 
 /** `1.2.3-beta.0` → `[1, 2, 3]`; undefined when it is not semver. */

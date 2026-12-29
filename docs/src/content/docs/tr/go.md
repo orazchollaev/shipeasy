@@ -19,7 +19,7 @@ shipeasy minor
 
 ## Major sürümler
 
-Go, 2 ve üzeri sürümlerde modül yolunun `/vN` ile bitmesini şart koşar. Bir release major 2+'ya geçtiğinde shipeasy `go.mod` içindeki `module` satırını yeniden yazar (`example.com/app` → `example.com/app/v2`) ve koddaki import yollarını güncellemen için uyarır. Import'ların kendisini yeniden yazmak sana kalır.
+Go, 2 ve üzeri sürümlerde modül yolunun `/vN` ile bitmesini şart koşar. Bir release major 2+'ya geçtiğinde shipeasy `go.mod` içindeki `module` satırını (`example.com/app` → `example.com/app/v2`) ve `.go` dosyalarındaki import'ları yeniden yazar. Seninkini kullanan diğer modüller kendi import yollarını güncellemelidir.
 
 ## Workspace'ler
 

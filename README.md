@@ -296,7 +296,7 @@ shipeasy releases Go modules too. Go has no version file: the version is the git
 - **Detection:** a versioned `package.json` means npm, otherwise a `go.mod` means Go. Force it with `"ecosystem": "go"`.
 - **Version:** read from the latest `v*` tag (`0.0.0` before the first one). Nothing is published to npm.
 - **Publishing:** commit the changelog, tag, push, then ask the Go module proxy for the new version (`go list -m module@version`). Disable with `"go": { "warmProxy": false }`.
-- **Major 2+:** the module path must end in `/vN`, so shipeasy rewrites the `module` line of `go.mod` and warns you to update your import paths.
+- **Major 2+:** the module path must end in `/vN`, so shipeasy rewrites the `module` line of `go.mod` and the imports in your `.go` files.
 - **`go.work`:** `shipeasy --workspaces` releases each `use`d module on its own, tagged `dir/vX.Y.Z` (root module: `vX.Y.Z`). Nested modules do not count towards the module above them.
 
 ## Rust, Python and Java

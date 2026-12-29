@@ -37,6 +37,7 @@ export function buildInitConfig(facts: InitFacts): ConfigInput {
   const before: string[] = [];
   if (scripts['typecheck']) before.push(`${pm} run typecheck`);
   if (scripts['test'] && !/no test specified/.test(scripts['test'])) before.push(`${pm} test`);
+  if (facts.ecosystem === 'go') before.push('go test ./...');
   if (facts.ecosystem === 'rust') before.push('cargo test');
   const after = scripts['build'] ? [`${pm} run build`] : [];
   if (before.length > 0 || after.length > 0) {

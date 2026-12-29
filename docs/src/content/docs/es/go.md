@@ -19,7 +19,7 @@ shipeasy minor
 
 ## Versiones mayores
 
-Go exige que la ruta del módulo de la versión 2 en adelante termine en `/vN`. Cuando un release pasa a major 2+, shipeasy reescribe la línea `module` de `go.mod` (`example.com/app` → `example.com/app/v2`) y avisa de que debes actualizar las rutas de importación en tu código. Reescribir los imports queda de tu parte.
+Go exige que la ruta del módulo de la versión 2 en adelante termine en `/vN`. Cuando un release pasa a major 2+, shipeasy reescribe la línea `module` de `go.mod` (`example.com/app` → `example.com/app/v2`) y los imports de tus archivos `.go`. Los demás módulos que importan el tuyo deben actualizar sus propias rutas de importación.
 
 ## Workspaces
 

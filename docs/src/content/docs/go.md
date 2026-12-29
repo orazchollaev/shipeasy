@@ -19,7 +19,7 @@ shipeasy minor
 
 ## Major versions
 
-Go requires the module path of version 2 and above to end in `/vN`. When a release crosses into major 2+, shipeasy rewrites the `module` line of `go.mod` (`example.com/app` → `example.com/app/v2`) and warns you to update the import paths in your code. Rewriting the imports themselves is left to you.
+Go requires the module path of version 2 and above to end in `/vN`. When a release crosses into major 2+, shipeasy rewrites the `module` line of `go.mod` (`example.com/app` → `example.com/app/v2`) and the imports in your `.go` files. Other modules that import yours must update their import paths themselves.
 
 ## Workspaces
 

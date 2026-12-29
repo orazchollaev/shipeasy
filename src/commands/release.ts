@@ -12,7 +12,7 @@ import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } 
 import { createLogger, type Logger } from '../system/logger.ts';
 import { detectPackageManager, publishCommand } from '../package/pm.ts';
 import { parse } from '../core/semver.ts';
-import { readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
+import { planImportPaths, readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
 import { detectEcosystem, readProject, type Command, type Project } from '../package/project.ts';
 import {
   readPackage,
@@ -244,16 +244,18 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   // Files this release changes (recorded in the journal, so `undo` can restore them).
   const lockText = isNpm ? await readIfExists(join(cwd, 'package-lock.json')) : undefined;
-  // Rust, Python, Java: the project files.
+  // Rust, Python, Java: the project files. Go: imports of a new major version.
   // Capacitor / React Native: the app's version name and build number follow the package version.
   // On a resume the planned contents come from the journal: the files may be half written already.
   const native: readonly NativeChange[] = resumeState
     ? (resumeState.native ?? [])
     : project
       ? await withoutIgnored(await project.plan(version), inRepo ? exec : undefined)
-      : isNpm
-        ? await planNativeVersions(cwd, config.mobile, version)
-        : [];
+      : moduleChange
+        ? await planImportPaths(cwd, await git.listFiles(exec, ['*.go', '*go.mod']), moduleChange)
+        : isNpm
+          ? await planNativeVersions(cwd, config.mobile, version)
+          : [];
   const publishCommands: readonly Command[] = !doPublish
     ? []
     : project
@@ -273,7 +275,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
     `${pkg.name}: ${pkg.version} → ${version} (${reason})`,
     config.changelog.enabled && `update ${config.changelog.file}`,
     moduleChange && `go.mod: module ${moduleChange.from} → ${moduleChange.to}`,
-    ...(bumpDone ? [] : native.map((n) => `update ${n.summary}`)),
+    moduleChange && native.length > 0 && `update the imports in ${native.length} Go files`,
+    ...(bumpDone ? [] : native.flatMap((n) => (n.summary ? [`update ${n.summary}`] : []))),
     config.git.commit && `git commit "${render(config.git.commitMessage, vars)}"`,
     config.git.tag && `git tag ${tagName}`,
     doPush && 'git push --follow-tags',
@@ -371,7 +374,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
         if (moduleChange) {
           await write('go.mod', moduleChange.text);
           logger.warn(
-            `The module path changed to ${moduleChange.to}: update the import paths in your code (and in modules that import this one).`,
+            `The module path changed to ${moduleChange.to}: other modules that use this one must update the import paths.`,
           );
         }
       } else if (isNpm) {

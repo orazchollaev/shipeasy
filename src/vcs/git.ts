@@ -78,8 +78,12 @@ export async function commitsSince(
     });
 }
 
-export const add = (exec: Executor, files: readonly string[]): Promise<string> =>
-  exec.write('git', ['add', '--', ...files]);
+/** Stages files, in batches: a long list would not fit in one command line on Windows. */
+export async function add(exec: Executor, files: readonly string[]): Promise<void> {
+  for (let i = 0; i < files.length; i += 200) {
+    await exec.write('git', ['add', '--', ...files.slice(i, i + 200)]);
+  }
+}
 
 /** Tracked and new files matching the pathspecs, relative to the working directory; ignored ones are left out. */
 export async function listFiles(exec: Executor, patterns: readonly string[]): Promise<string[]> {

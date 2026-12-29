@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ShipeasyError } from '../core/errors.ts';
 import { parse } from '../core/semver.ts';
+import type { NativeChange } from './native.ts';
 
 /** The module path declared by a go.mod, e.g. `github.com/me/app/v2`. */
 export function parseModulePath(goMod: string): string | undefined {
@@ -47,6 +48,47 @@ export function setModuleMajor(goMod: string, version: string): ModuleMajorChang
   const to = major >= 2 ? `${base}/v${major}` : base;
   if (to === from) return undefined;
   return { text: goMod.replace(/^(module\s+"?)[^\s"]+/m, `$1${to}`), from, to };
+}
+
+/**
+ * Points the imports of a Go file at the new module path. Imports of `nested` modules (they have
+ * their own go.mod and version) are left alone.
+ */
+export function setImportPaths(
+  source: string,
+  from: string,
+  to: string,
+  nested: readonly string[] = [],
+): string {
+  const within = (path: string, module: string): boolean => path === module || path.startsWith(`${module}/`);
+  return source.replace(/^import\s*(?:\([\s\S]*?^\s*\)|[^\n]*)/gm, (block) =>
+    block.replace(/(["`])([^"`\n]+)\1/g, (all, quote: string, path: string) =>
+      within(path, from) && !nested.some((n) => within(path, n))
+        ? quote + to + path.slice(from.length) + quote
+        : all,
+    ),
+  );
+}
+
+/** The Go files whose imports change with the module path. `files`: the .go and go.mod files of the module. */
+export async function planImportPaths(
+  cwd: string,
+  files: readonly string[],
+  { from, to }: ModuleMajorChange,
+): Promise<NativeChange[]> {
+  const present = files.filter((f) => !/(?:^|\/)vendor\//.test(f) && existsSync(join(cwd, f)));
+  const nested: string[] = [];
+  for (const file of present.filter((f) => f.endsWith('/go.mod'))) {
+    const module = parseModulePath(await readFile(join(cwd, file), 'utf8'));
+    if (module) nested.push(module);
+  }
+  const changes: NativeChange[] = [];
+  for (const file of present.filter((f) => f.endsWith('.go'))) {
+    const source = await readFile(join(cwd, file), 'utf8');
+    const text = setImportPaths(source, from, to, nested);
+    if (text !== source) changes.push({ file, text });
+  }
+  return changes;
 }
 
 /** Directories listed by `use` in a go.work file, relative to it. */
