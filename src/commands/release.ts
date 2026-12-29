@@ -10,6 +10,7 @@ import * as git from '../vcs/git.ts';
 import { openUrl } from '../system/browser.ts';
 import { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from '../vcs/github.ts';
 import { createLogger, type Logger } from '../system/logger.ts';
+import { PLAIN } from '../system/style.ts';
 import { detectPackageManager, publishCommand } from '../package/pm.ts';
 import { parse } from '../core/semver.ts';
 import { planImportPaths, readModulePath, setModuleMajor, versionFromTag } from '../package/go.ts';
@@ -23,7 +24,7 @@ import {
 } from '../package/pkg.ts';
 import { planNativeVersions, type NativeChange } from '../package/native.ts';
 import { render } from '../core/template.ts';
-import { resolveVersion } from '../core/version.ts';
+import { breakingChoice, resolveVersion, type BreakingBump, type BreakingChoice } from '../core/version.ts';
 import { journalPath, readJournal, STEPS, writeJournal, type Journal, type Step } from '../vcs/journal.ts';
 
 export interface ReleaseOptions {
@@ -40,6 +41,11 @@ export interface ReleaseOptions {
   executor?: Executor;
   /** Asked once, before anything changes. Omit to proceed without asking. */
   confirm?: (question: string) => Promise<boolean>;
+  /**
+   * `auto` found breaking changes: major or minor? Not asked in a dry run.
+   * Omit to use the default: minor in 0.x, major from 1.0.0 on.
+   */
+  chooseBump?: (choice: BreakingChoice & { name: string }) => Promise<BreakingBump>;
   now?: () => Date;
   /** Environment used to find the GitHub token. Defaults to process.env. */
   env?: Readonly<Record<string, string | undefined>>;
@@ -90,6 +96,10 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   const dryRun = options.dryRun ?? false;
   const logger = options.logger ?? createLogger();
   const exec = options.executor ?? createExecutor({ cwd, dryRun, logger });
+  const style = logger.style ?? PLAIN;
+  const did = (message: string): void => {
+    if (!dryRun) logger.info(`${style.green('✔')} ${message}`);
+  };
   const now = options.now ?? (() => new Date());
 
   const config: ShipeasyConfig = resolveConfig(
@@ -219,13 +229,13 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       : parseCommits(
           await git.commitsSince(exec, latestTag, options.scoped ? '.' : undefined, options.excludePaths),
         );
+  const versionInput = { current: pkg.version, increment: options.increment, preid: config.preid, commits };
+  const choice = resumeState || dryRun ? undefined : breakingChoice(versionInput);
   const { version, reason } = resumeState
     ? { version: resumeState.version, reason: 'resuming an unfinished release' }
     : resolveVersion({
-        current: pkg.version,
-        increment: options.increment,
-        preid: config.preid,
-        commits,
+        ...versionInput,
+        breakingBump: choice && (await options.chooseBump?.({ ...choice, name: pkg.name })),
       });
   const vars = { name: pkg.name, version, latestVersion: pkg.version };
   const tagName = resumeState ? resumeState.tagName : render(config.git.tagName, vars);
@@ -272,7 +282,7 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
 
   // --- plan ---------------------------------------------------------------
   const plan = [
-    `${pkg.name}: ${pkg.version} → ${version} (${reason})`,
+    `${style.bold(pkg.name)}: ${pkg.version} → ${style.bold(style.green(version))} ${style.dim(`(${reason})`)}`,
     config.changelog.enabled && `update ${config.changelog.file}`,
     moduleChange && `go.mod: module ${moduleChange.from} → ${moduleChange.to}`,
     moduleChange && native.length > 0 && `update the imports in ${native.length} Go files`,
@@ -290,8 +300,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
       config.go.warmProxy &&
       `ask the Go proxy for ${moduleChange?.to ?? pkg.name}@v${version}`,
   ].filter((line): line is string => typeof line === 'string');
-  logger.info(resumeState ? 'Resuming the release:' : 'Release plan:');
-  for (const line of plan) logger.info(`  • ${line}`);
+  logger.info(style.bold(resumeState ? 'Resuming the release:' : 'Release plan:'));
+  for (const line of plan) logger.info(`  ${style.cyan('•')} ${line}`);
   if (resumeState && resumeState.done.length > 0) {
     logger.info(`  already done: ${resumeState.done.join(', ')}`);
   }
@@ -397,6 +407,8 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
         }
         if (dryRun) logger.info(`\n${changelog}\n`);
       }
+      if (changedFiles.length > 0)
+        did(`Updated ${changedFiles.length === 1 ? changedFiles[0] : `${changedFiles.length} files`}`);
     });
 
     await step('afterBump', () => runHooks(config.hooks.afterBump));
@@ -406,21 +418,29 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
         await git.add(exec, changedFiles);
         await git.commit(exec, render(config.git.commitMessage, vars));
         state.commitSha = await git.headSha(exec);
+        did(`Committed "${render(config.git.commitMessage, vars)}"`);
       }
     });
     await step('tag', async () => {
-      if (config.git.tag) await git.tag(exec, tagName, render(config.git.tagAnnotation, vars));
+      if (config.git.tag) {
+        await git.tag(exec, tagName, render(config.git.tagAnnotation, vars));
+        did(`Tagged ${tagName}`);
+      }
     });
     await step('push', async () => {
       if (doPush) {
         await git.push(exec);
         state.pushed = true;
+        did('Pushed');
       }
     });
 
     await step('publish', async () => {
       for (const { file, args } of publishCommands) await exec.write(file, args);
-      if (doPublish) state.published = true;
+      if (doPublish) {
+        state.published = true;
+        did(`Published ${pkg.name}@${version}`);
+      }
       if (isGo && doPush && config.go.warmProxy) {
         // Best effort: the tag is already public, the proxy would fetch it on the first request anyway.
         try {
@@ -489,7 +509,11 @@ export async function release(options: ReleaseOptions = {}): Promise<ReleaseResu
   state.completed = true;
   await save();
 
-  logger.step(dryRun ? `Dry run complete: would release ${version}.` : `Released ${pkg.name}@${version}`);
+  logger.step(
+    style.bold(
+      dryRun ? `Dry run complete: would release ${version}.` : style.green(`Released ${pkg.name}@${version}`),
+    ),
+  );
   const committed = config.git.commit && changedFiles.length > 0;
   return {
     name: pkg.name,

@@ -137,7 +137,7 @@ A few details worth knowing:
 
 `auto` rules:
 
-- any commit with `!` (`feat!:`) or a `BREAKING CHANGE:` footer → **major**
+- any commit with `!` (`feat!:`) or a `BREAKING CHANGE:` footer → shipeasy asks: **major** or **minor**? With `--yes`/`--ci` and in a dry run it takes the recommended one: **minor** in `0.x`, **major** from `1.0.0` on
 - else any `feat` → **minor**
 - else any other commit → **patch**
 - no commits since the last tag → error ("Nothing to release")
@@ -464,7 +464,7 @@ console.log(result.version, result.tagName, result.changelog);
 semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 ```
 
-`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch`, `openUrl` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }` and throws a `ShipeasyError` for expected failures.
+`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `chooseBump`, `now`, `env`, `fetch`, `openUrl` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }` and throws a `ShipeasyError` for expected failures.
 
 ## Releasing from CI
 

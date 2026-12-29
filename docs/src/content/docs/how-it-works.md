@@ -43,7 +43,7 @@ A few details worth knowing:
 
 `auto` rules:
 
-- any commit with `!` (`feat!:`) or a `BREAKING CHANGE:` footer → **major**
+- any commit with `!` (`feat!:`) or a `BREAKING CHANGE:` footer → shipeasy asks: **major** or **minor**? With `--yes`/`--ci` and in a dry run it takes the recommended one: **minor** in `0.x`, **major** from `1.0.0` on
 - else any `feat` → **minor**
 - else any other commit → **patch**
 - no commits since the last tag → error ("Nothing to release")

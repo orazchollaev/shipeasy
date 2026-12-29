@@ -166,6 +166,30 @@ describe('releaseWorkspaces', () => {
     assert.equal(git('status', '--porcelain'), '');
   });
 
+  it('asks about every breaking package before it releases the first one', async () => {
+    await touch('packages/core/a.txt');
+    await touch('packages/cli/a.txt');
+    commit('feat!: new api');
+    const events: string[] = [];
+    const results = await releaseWorkspaces({
+      cwd: dir,
+      logger,
+      createExecutor: makeExecutor,
+      config: { ...base },
+      chooseBump: async ({ name, current, recommended }) => {
+        events.push(`${name}@${current} ${recommended}`);
+        return name === '@me/cli' ? 'major' : 'minor';
+      },
+      confirm: async () => (events.push('confirm'), true),
+    });
+    assert.equal(events.at(-1), 'confirm');
+    assert.deepEqual(events.sort(), ['@me/cli@0.5.0 minor', '@me/core@1.0.0 major', 'confirm']);
+    assert.deepEqual(
+      results.map((r) => `${r.name}@${r.version}`),
+      ['@me/core@1.1.0', '@me/cli@1.0.0'],
+    );
+  });
+
   it('ignores commits that only touch other packages or private ones', async () => {
     await touch('packages/docs/a.txt');
     commit('feat(docs): new page');

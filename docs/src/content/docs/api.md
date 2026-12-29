@@ -21,7 +21,7 @@ console.log(result.version, result.tagName, result.changelog);
 semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 ```
 
-`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch`, `openUrl` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }` and throws a `ShipeasyError` for expected failures.
+`release()` accepts `cwd`, `configPath`, `logger`, `confirm`, `chooseBump`, `now`, `env`, `fetch`, `openUrl` and an `executor` (the process runner — handy for testing, since it receives every git/npm call). It resolves with `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }` and throws a `ShipeasyError` for expected failures.
 
 ## Releasing from CI
 

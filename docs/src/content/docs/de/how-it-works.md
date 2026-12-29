@@ -43,7 +43,7 @@ Ein paar Details, die du kennen solltest:
 
 Regeln von `auto`:
 
-- jeder Commit mit `!` (`feat!:`) oder einem `BREAKING CHANGE:`-Footer → **major**
+- jeder Commit mit `!` (`feat!:`) oder einem `BREAKING CHANGE:`-Footer → shipeasy fragt: **major** oder **minor**? Mit `--yes`/`--ci` und im Dry Run gilt die Empfehlung: **minor** in `0.x`, **major** ab `1.0.0`
 - sonst jedes `feat` → **minor**
 - sonst jeder andere Commit → **patch**
 - keine Commits seit dem letzten Tag → Fehler („Nothing to release")

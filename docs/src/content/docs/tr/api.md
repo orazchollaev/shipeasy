@@ -21,7 +21,7 @@ console.log(result.version, result.tagName, result.changelog);
 semver.increment('1.2.3', 'prerelease', 'rc'); // "1.2.4-rc.0"
 ```
 
-`release()` şunları kabul eder: `cwd`, `configPath`, `logger`, `confirm`, `now`, `env`, `fetch`, `openUrl` ve bir `executor` (süreç çalıştırıcı — her git/npm çağrısını aldığı için test yazarken işe yarar). Şu değerle resolve olur: `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }`; beklenen hatalarda `ShipeasyError` fırlatır.
+`release()` şunları kabul eder: `cwd`, `configPath`, `logger`, `confirm`, `chooseBump`, `now`, `env`, `fetch`, `openUrl` ve bir `executor` (süreç çalıştırıcı — her git/npm çağrısını aldığı için test yazarken işe yarar). Şu değerle resolve olur: `{ name, previousVersion, version, tagName, committed, tagged, pushed, published, changelog, githubRelease, githubReleaseVia, dryRun }`; beklenen hatalarda `ShipeasyError` fırlatır.
 
 ## CI'dan sürüm çıkarma
 

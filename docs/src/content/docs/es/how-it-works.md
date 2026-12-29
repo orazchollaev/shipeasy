@@ -43,7 +43,7 @@ Algunos detalles que conviene conocer:
 
 Reglas de `auto`:
 
-- cualquier commit con `!` (`feat!:`) o un pie `BREAKING CHANGE:` → **major**
+- cualquier commit con `!` (`feat!:`) o un pie `BREAKING CHANGE:` → shipeasy pregunta: ¿**major** o **minor**? Con `--yes`/`--ci` y en un dry run usa la opción recomendada: **minor** en `0.x`, **major** a partir de `1.0.0`
 - si no, cualquier `feat` → **minor**
 - si no, cualquier otro commit → **patch**
 - sin commits desde el último tag → error ("Nothing to release")

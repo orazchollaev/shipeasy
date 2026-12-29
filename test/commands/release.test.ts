@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { run } from '../../src/cli/cli.ts';
+import { parseBumpAnswer, run } from '../../src/cli/cli.ts';
 import { createExecutor, type Executor } from '../../src/system/exec.ts';
 import { createLogger } from '../../src/system/logger.ts';
 import { release } from '../../src/commands/release.ts';
@@ -340,6 +340,37 @@ describe('release (real git repo)', () => {
     assert.equal(result.version, '1.0.1-beta.0');
     assert.deepEqual(npmCalls, [['npm', 'publish', '--tag', 'beta']]);
     assert.equal(await readFile(marker, 'utf8'), 'v1.0.1-beta.0');
+  });
+
+  it('asks major or minor for a breaking change, but not with --yes or in a dry run', async () => {
+    commit('feat(api)!: drop v1');
+    const asked: string[] = [];
+    const io = {
+      logger,
+      cwd: dir,
+      confirm: () => Promise.resolve(true),
+      chooseBump: (c: { name: string; commits: readonly { description: string }[] }) => {
+        asked.push(`${c.name}: ${c.commits.map((x) => x.description).join()}`);
+        return Promise.resolve('minor' as const);
+      },
+    };
+    assert.equal(await run(['--dry-run', '--no-npm'], io), 0);
+    assert.deepEqual(asked, []);
+    assert.equal(await run(['--no-npm'], io), 0);
+    assert.deepEqual(asked, ['demo: drop v1']);
+    assert.equal(git('tag', '--list', 'v1.1.0'), 'v1.1.0');
+
+    commit('feat!: again');
+    assert.equal(await run(['--yes', '--no-npm'], io), 0);
+    assert.equal(asked.length, 1);
+    assert.equal(git('tag', '--list', 'v2.0.0'), 'v2.0.0');
+  });
+
+  it('reads the answer to "major or minor?"', () => {
+    assert.equal(parseBumpAnswer('', 'minor'), 'minor');
+    assert.equal(parseBumpAnswer(' 1 ', 'major'), 'minor');
+    assert.equal(parseBumpAnswer('Major', 'minor'), 'major');
+    assert.equal(parseBumpAnswer('y', 'minor'), undefined);
   });
 
   it('aborts when the confirmation is declined', async () => {

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { ShipeasyError } from '../core/errors.ts';
 import { createExecutor, type Executor } from '../system/exec.ts';
 import { createLogger, type Logger } from '../system/logger.ts';
+import { PLAIN } from '../system/style.ts';
 import * as git from '../vcs/git.ts';
 import { journalPath, readJournal, removeJournal } from '../vcs/journal.ts';
 
@@ -55,6 +56,7 @@ export async function undo(options: UndoOptions = {}): Promise<UndoResult> {
   const cwd = resolve(options.cwd ?? process.cwd());
   const dryRun = options.dryRun ?? false;
   const logger = options.logger ?? createLogger();
+  const style = logger.style ?? PLAIN;
   const exec = options.executor ?? createExecutor({ cwd, dryRun, logger });
 
   if (!(await git.isGitRepo(exec))) throw new ShipeasyError('Not a git repository.');
@@ -164,9 +166,9 @@ export async function undo(options: UndoOptions = {}): Promise<UndoResult> {
   }
 
   logger.info(
-    `Undo ${name}@${version} (${done.size === 0 ? 'nothing was done yet' : `done: ${[...done].join(', ')}`}):`,
+    `${style.bold(`Undo ${name}@${version}`)} ${style.dim(`(${done.size === 0 ? 'nothing was done yet' : `done: ${[...done].join(', ')}`})`)}:`,
   );
-  for (const action of actions) logger.info(`  • ${action.text}`);
+  for (const action of actions) logger.info(`  ${style.cyan('•')} ${action.text}`);
   for (const note of notes) logger.warn(note);
 
   if (!dryRun && actions.length > 0 && options.confirm && !(await options.confirm('Undo this release?'))) {
@@ -175,10 +177,17 @@ export async function undo(options: UndoOptions = {}): Promise<UndoResult> {
 
   for (const action of actions) {
     if (dryRun) logger.dry(action.text);
-    else await action.run();
+    else {
+      await action.run();
+      logger.info(`${style.green('✔')} ${action.text}`);
+    }
   }
   if (!dryRun) await removeJournal(path);
 
-  logger.step(dryRun ? `Dry run complete: would undo ${name}@${version}.` : `Undid ${name}@${version}`);
+  logger.step(
+    dryRun
+      ? `Dry run complete: would undo ${name}@${version}.`
+      : style.bold(style.green(`Undid ${name}@${version}`)),
+  );
   return { name, version, tagName, dryRun, actions: actions.map((a) => a.text), notes };
 }

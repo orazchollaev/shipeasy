@@ -3,6 +3,8 @@ import { loadConfig, resolveConfig, type ConfigInput } from '../config/config.ts
 import { ShipeasyError } from '../core/errors.ts';
 import { parseCommits } from '../core/conventional.ts';
 import { render } from '../core/template.ts';
+import { breakingChoice, type BreakingBump } from '../core/version.ts';
+import { versionFromTag } from '../package/go.ts';
 import { detectEcosystem } from '../package/project.ts';
 import {
   discoverGoModules,
@@ -12,6 +14,7 @@ import {
 } from '../package/workspaces.ts';
 import { createExecutor, type Executor } from '../system/exec.ts';
 import { createLogger } from '../system/logger.ts';
+import { PLAIN } from '../system/style.ts';
 import * as git from '../vcs/git.ts';
 import { release, type ReleaseOptions, type ReleaseResult } from './release.ts';
 import { gt, isReleaseType, parse } from '../core/semver.ts';
@@ -44,6 +47,7 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   const root = resolve(options.cwd ?? process.cwd());
   const dryRun = options.dryRun ?? false;
   const logger = options.logger ?? createLogger();
+  const style = logger.style ?? PLAIN;
   const makeExecutor = options.createExecutor ?? ((cwd: string) => createExecutor({ cwd, dryRun, logger }));
   const inc = options.increment;
   const explicit = inc !== undefined && inc !== 'auto';
@@ -113,6 +117,7 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
 
   // 1. which packages changed on their own?
   const reasons = new Map<string, string>();
+  const bumps = new Map<string, BreakingBump>();
   for (const pkg of candidates) {
     if (explicit) {
       reasons.set(pkg.name, exact ? `version ${inc.replace(/^v/, '')}` : `${inc} bump`);
@@ -126,6 +131,16 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
         pkg.name,
         `${commits.length} commit${commits.length === 1 ? '' : 's'} since ${tag ?? 'the start'}`,
       );
+      // Asked here, for all packages, so that no question comes after the first package is released.
+      const current = isGo
+        ? ((tag && versionFromTag(tag, tagNameFor(pkg), pkg.name)) ?? '0.0.0')
+        : pkg.version;
+      const choice = dryRun ? undefined : breakingChoice({ current, increment: inc, commits });
+      if (choice && options.chooseBump) {
+        const bump = await options.chooseBump({ ...choice, name: pkg.name });
+        bumps.set(pkg.name, bump);
+        reasons.set(pkg.name, `${reasons.get(pkg.name)}, ${bump} bump → ${choice.versions[bump]}`);
+      }
     }
   }
 
@@ -149,8 +164,12 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
     throw new ShipeasyError('Nothing to release: no workspace package changed since its last release.');
 
   const label = (p: WorkspacePackage): string => `${p.name} (${relative(root, p.dir) || '.'})`;
-  logger.info(`Workspace release plan (${selected.length} package${selected.length === 1 ? '' : 's'}):`);
-  for (const pkg of selected) logger.info(`  • ${label(pkg)}: ${reasons.get(pkg.name)}`);
+  logger.info(
+    style.bold(`Workspace release plan (${selected.length} package${selected.length === 1 ? '' : 's'}):`),
+  );
+  for (const pkg of selected) {
+    logger.info(`  ${style.cyan('•')} ${style.bold(label(pkg))}: ${reasons.get(pkg.name)}`);
+  }
 
   if (!dryRun && options.confirm && !(await options.confirm('Release these packages?'))) {
     throw new ShipeasyError('Release aborted.', 130);
@@ -160,11 +179,17 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
   const results: ReleaseResult[] = [];
   const released: Record<string, string> = {};
   for (const pkg of selected) {
-    logger.step(`${pkg.name}`);
+    logger.step(style.bold(pkg.name));
     const updates = Object.fromEntries(
       pkg.dependencies.filter((d) => d in released).map((d) => [d, released[d] as string]),
     );
-    const { filter: _filter, createExecutor: _create, confirm: _confirm, ...rest } = options;
+    const {
+      filter: _filter,
+      createExecutor: _create,
+      confirm: _confirm,
+      chooseBump: _choose,
+      ...rest
+    } = options;
     const result = await release({
       ...rest,
       cwd: pkg.dir,
@@ -177,15 +202,17 @@ export async function releaseWorkspaces(options: WorkspaceReleaseOptions = {}): 
       }),
       executor: makeExecutor(pkg.dir),
       dependencyUpdates: updates,
-      increment: patchOnly.has(pkg.name) && (!explicit || exact) ? 'patch' : inc,
+      increment: patchOnly.has(pkg.name) && (!explicit || exact) ? 'patch' : (bumps.get(pkg.name) ?? inc),
     });
     released[pkg.name] = result.version;
     results.push(result);
   }
   logger.step(
-    dryRun
-      ? `Dry run complete: would release ${results.map((r) => `${r.name}@${r.version}`).join(', ')}.`
-      : `Released ${results.map((r) => `${r.name}@${r.version}`).join(', ')}`,
+    style.bold(
+      dryRun
+        ? `Dry run complete: would release ${results.map((r) => `${r.name}@${r.version}`).join(', ')}.`
+        : style.green(`Released ${results.map((r) => `${r.name}@${r.version}`).join(', ')}`),
+    ),
   );
   return results;
 }

@@ -43,7 +43,7 @@ Bilmeye değer birkaç ayrıntı:
 
 `auto` kuralları:
 
-- `!` içeren (`feat!:`) veya `BREAKING CHANGE:` footer'ı olan herhangi bir commit → **major**
+- `!` içeren (`feat!:`) veya `BREAKING CHANGE:` footer'ı olan herhangi bir commit → shipeasy sorar: **major** mı, **minor** mı? `--yes`/`--ci` ile ve dry run'da önerileni seçer: `0.x`'te **minor**, `1.0.0`'dan itibaren **major**
 - yoksa herhangi bir `feat` → **minor**
 - yoksa diğer herhangi bir commit → **patch**
 - son tag'den beri commit yoksa → hata ("Nothing to release")

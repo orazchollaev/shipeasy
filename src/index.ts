@@ -25,7 +25,12 @@ export { insertSection, renderSection } from './core/changelog.ts';
 export { init, buildInitConfig, CONFIG_FILE, type InitFacts } from './commands/init.ts';
 export { createGithubRelease, newReleaseUrl, parseGithubRepo, type GithubRepo } from './vcs/github.ts';
 export { detectPackageManager, publishCommand, type PackageManager } from './package/pm.ts';
-export { resolveVersion, type ResolvedVersion } from './core/version.ts';
+export {
+  resolveVersion,
+  type BreakingBump,
+  type BreakingChoice,
+  type ResolvedVersion,
+} from './core/version.ts';
 export * as semver from './core/semver.ts';
 export { ShipeasyError } from './core/errors.ts';
 export { createLogger, type Logger } from './system/logger.ts';
