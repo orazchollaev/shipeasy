@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (2027-01-02)
+
+### Features
+
+- **cli:** ask major or minor for breaking changes and add brand colors (c0c6e69)
+
+### Documentation
+
+- compare install size instead of speed (d331b7f)
+
 ## 0.7.0 (2026-12-29)
 
 ### Features
